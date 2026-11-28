@@ -37,6 +37,16 @@ description: "Create a server-side conversion and let Affonso calculate the comm
   Compatibility alias for `referral_id`.
 </ParamField>
 
+<ParamField body="email" type="string">
+  Optional email of the referred customer. Trimmed and must be a valid email
+  address. Invalid email returns a `400` validation error: `Invalid email format`.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Optional name of the referred customer. Trimmed and must be between 1 and
+  255 characters.
+</ParamField>
+
 <ParamField body="sale_amount" type="number" required>
   Total sale amount for the purchase. Must be a positive number.
 </ParamField>
@@ -97,6 +107,11 @@ description: "Create a server-side conversion and let Affonso calculate the comm
 - `affonso_id` is also accepted instead of `referral_id` for compatibility.
 - Older field-name variants continue to work for compatibility, but new integrations should standardize on `referral_id`.
 - If you send more than one identifier, Affonso checks `external_user_id` first, then `referral_id`, then `customer_id`.
+- `email` and `name` only fill empty fields on the referral; existing values are never overwritten.
+- Details are only stored when the program's corresponding `email_tracking_enabled` or `name_tracking_enabled` setting is enabled; otherwise they are ignored.
+- `email` and `name` are never used to find the referral. Sending only `email` returns `400`; a referral identifier is still required.
+- After validation, saving these details never fails the conversion: a different billing email, an email already used by another referral in the same program, or an internal write error is silently skipped, and the conversion is still recorded with HTTP `201`.
+- Idempotent replays with the same `external_event_id` (HTTP `200`) also fill empty details on the referral that owns the sale.
 - `interval` should only be sent for subscription conversions.
 - Reusing the same `external_event_id` returns the existing conversion instead of creating a duplicate.
 
@@ -212,6 +227,8 @@ curl -X POST "https://api.affonso.io/v1/conversions" \
   -H "Content-Type: application/json" \
   -d '{
     "customer_id": "cust_123",
+    "email": "alex@example.com",
+    "name": "Alex Taylor",
     "sale_amount": 99.00,
     "sale_amount_currency": "USD",
     "external_event_id": "inv_2026_000145",
