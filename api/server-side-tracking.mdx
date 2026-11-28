@@ -147,6 +147,8 @@ For exact response fields and object shapes, use the endpoint reference pages.
 
 ### Backend purchase
 
+You can send the customer's `email` and `name` with the conversion to fill empty referral details when the program's corresponding tracking settings are enabled.
+
 ```bash cURL
 curl -X POST "https://api.affonso.io/v1/conversions" \
   -H "Authorization: Bearer sk_live_your_api_key" \
