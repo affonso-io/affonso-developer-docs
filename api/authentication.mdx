@@ -42,9 +42,14 @@ API keys can have different permission levels:
 | `write:commissions` | Create and update commissions |
 | `read:payouts` | View payout data |
 | `write:payouts` | Update payout status |
+| `billing:read` | List your team's Affonso invoices |
 | `read:finder` | View Finder searches, results, and saved opportunities |
 | `write:finder` | Start Finder searches and add or update saved opportunities |
 | `delete:finder` | Delete saved Finder opportunities |
+
+<Note>
+  `billing:read` is not included in the broad `read`, `write`, or `delete` permissions. OAuth tokens never include any `billing:*` scope. Only team members with billing access can grant `billing:read` on a new API key, and the option starts unchecked.
+</Note>
 
 ## Error Responses
 

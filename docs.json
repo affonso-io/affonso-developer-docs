@@ -121,6 +121,10 @@
                 ]
               },
               {
+                "group": "Billing",
+                "pages": ["api/endpoint/billing/list-invoices"]
+              },
+              {
                 "group": "Coupons",
                 "pages": [
                   "api/endpoint/coupons/list",
@@ -320,6 +324,7 @@
               "mcp/tools/referrals",
               "mcp/tools/commissions",
               "mcp/tools/payouts",
+              "mcp/tools/billing",
               "mcp/tools/finder",
               "mcp/tools/creatives",
               "mcp/tools/email-notifications",
