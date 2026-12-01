@@ -45,6 +45,10 @@ API keys can have different permission levels:
 | `read:finder` | View Finder searches, results, and saved opportunities |
 | `write:finder` | Start Finder searches and add or update saved opportunities |
 | `delete:finder` | Delete saved Finder opportunities |
+| `billing:read` | Read invoice email settings |
+| `billing:write` | Change invoice email settings |
+
+Select billing scopes when creating an API key. Billing managers can grant both scopes. Team members with View invoices and access to create API keys can grant `billing:read`. Each scope must be selected separately.
 
 ## Error Responses
 

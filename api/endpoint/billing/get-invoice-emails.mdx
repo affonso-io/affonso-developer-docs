@@ -1,0 +1,28 @@
+---
+title: 'Get invoice email settings'
+api: 'GET https://api.affonso.io/v1/billing/invoice-emails'
+description: 'Read invoice email settings for your team'
+---
+
+Returns the invoice email settings for the team that owns the API key. Requires `billing:read`. A key without this scope receives HTTP 403.
+
+<ResponseField name="enabled" type="boolean">
+  Whether your team has enabled invoice emails.
+</ResponseField>
+
+<ResponseField name="recipients" type="string[]">
+  Email addresses that receive future paid invoices when invoice emails are enabled.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl https://api.affonso.io/v1/billing/invoice-emails \
+  -H "Authorization: Bearer $AFFONSO_API_KEY"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{"enabled":true,"recipients":["finance@example.com"]}
+```
+</ResponseExample>
