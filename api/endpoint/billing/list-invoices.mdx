@@ -4,12 +4,12 @@ api: "GET https://api.affonso.io/v1/billing/invoices"
 description: "Read Affonso invoices for the authenticated team"
 ---
 
-Use an Affonso API key with the `billing:read` scope. Invoices are ordered newest first. Teams without Stripe invoices receive an empty array.
+Use an Affonso API key with the `billing:read` scope. Invoices are ordered newest first. Teams without Stripe invoices receive an empty `data` array. The response is not paginated.
 
 The broad `read`, `write`, and `delete` permissions and OAuth tokens do not include `billing:read`. Only team members with billing access can create a key with this scope.
 
 <ParamField query="limit" type="integer" default="24">
-  Number of invoices to return, from 1 to 24.
+  Number of invoices to return, from 1 to 24. Defaults to and is capped at 24.
 </ParamField>
 
 ## Response
@@ -19,7 +19,7 @@ The broad `read`, `write`, and `delete` permissions and OAuth tokens do not incl
 </ResponseField>
 
 <ResponseField name="data" type="array">
-  The team's Stripe invoices.
+  The team's Stripe invoices, newest first. There is no `pagination` object.
 
   <Expandable title="Invoice fields">
     <ResponseField name="created" type="integer">
@@ -46,7 +46,21 @@ The broad `read`, `write`, and `delete` permissions and OAuth tokens do not incl
   </Expandable>
 </ResponseField>
 
-A key without `billing:read` receives HTTP 403. When billing is unavailable, the endpoint returns HTTP 503 with the message `Billing not available`.
+## Errors
+
+- **400**: `limit` is not an integer between 1 and 24. The message is `Limit must be an integer between 1 and 24`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `billing:read` scope.
+- **503** `SERVICE_UNAVAILABLE`: billing is not available.
+
+```json Billing unavailable
+{
+  "success": false,
+  "error": {
+    "code": "SERVICE_UNAVAILABLE",
+    "message": "Billing not available"
+  }
+}
+```
 
 <RequestExample>
 ```bash cURL
