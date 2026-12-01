@@ -6,6 +6,8 @@ description: "Read Affonso invoices for the authenticated team"
 
 Use an Affonso API key with the `billing:read` scope. Invoices are ordered newest first. Teams without Stripe invoices receive an empty array.
 
+The broad `read`, `write`, and `delete` permissions and OAuth tokens do not include `billing:read`. Only team members with billing access can create a key with this scope.
+
 <ParamField query="limit" type="integer" default="24">
   Number of invoices to return, from 1 to 24.
 </ParamField>
