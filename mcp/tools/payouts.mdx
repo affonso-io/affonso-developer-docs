@@ -14,6 +14,7 @@ The payout tools allow you to manage and track affiliate payouts. All tools supp
 | `affonso_list_payouts` | List payouts with filtering | `read:payouts` |
 | `affonso_get_payout` | Get a single payout with details | `read:payouts` |
 | `affonso_update_payout` | Update payout status | `write:payouts` |
+| `affonso_revert_payout` | Revert a manually paid payout to pending | `write:payouts` |
 
 <Info>
 Payouts are typically created automatically when processing affiliate payments through the dashboard. Use these tools to track and update payout status.
@@ -247,6 +248,80 @@ All included transactions have been marked as paid.
 
 ---
 
+## affonso_revert_payout
+
+**Revert manually paid payout**
+
+Undo a manual mark as paid. Requires `write:payouts` permission.
+
+The operation atomically changes the payout from `completed` to `pending` and linked commissions from `paid` to `ready_for_payment`. Multi-level commissions marked paid with them also revert unless they belong to another completed payout. Refunded, declined, and disputed commissions are left alone. Invoice fields stay unchanged. After reverting, you can delete the payout in the dashboard.
+
+<Warning>
+Reverting is rejected when Auto Payouts or Managed Payouts are active for the program, or when the payout was sent by an automatic Stripe or PayPal transfer. This operation changes payment status.
+</Warning>
+
+### Parameters
+
+<ParamField body="payout_id" type="string" required>
+  The payout ID to revert.
+</ParamField>
+
+<ParamField body="reason" type="string" required>
+  Trimmed reason, between 3 and 1000 characters. Stored in the audit log.
+</ParamField>
+
+<ParamField body="confirm" type="boolean" required>
+  Must be the literal `true`.
+</ParamField>
+
+<ParamField body="response_format" type="string">
+  Optional response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+### Example Prompts
+
+```text
+Revert payout pay_abc123 because "Marked as paid by mistake". I confirm the revert.
+Undo the manual mark as paid for pay_abc123 with reason "Payment was recorded in error", confirm true, and return JSON.
+```
+
+### Response
+
+Returns the pending payout with a `revert` summary:
+
+```json
+{
+  "id": "pay_abc123",
+  "affiliate_id": "aff_456def",
+  "invoice_number": 1001,
+  "amount": 150,
+  "status": "pending",
+  "payment_method": "bank_transfer",
+  "payment_reference": null,
+  "processed_at": null,
+  "managed_payout": false,
+  "affiliate": {
+    "name": "John Doe",
+    "email": "john@example.com"
+  },
+  "created_at": "2026-11-30T10:00:00Z",
+  "updated_at": "2026-11-30T22:00:00Z",
+  "revert": {
+    "reason": "Marked as paid by mistake",
+    "commissions_reverted": 3,
+    "multi_level_commissions_reverted": 1
+  }
+}
+```
+
+### Rejection Rules
+
+The same [rejection rules as REST](/api/endpoint/payouts/revert#errors) apply, including invalid confirmation or reason, a payout that is not completed, automatic payouts or transfers, and commissions that cannot be reverted.
+
+Tool annotations: `readOnlyHint: false`, `destructiveHint: true`, `idempotentHint: false`, `openWorldHint: true`.
+
+---
+
 ## Common Workflows
 
 ### Process Pending Payouts
@@ -285,12 +360,12 @@ stateDiagram-v2
     PROCESSING --> COMPLETED
     PROCESSING --> FAILED
     FAILED --> PROCESSING
-    COMPLETED --> [*]
+    COMPLETED --> PENDING: revert
     CANCELLED --> [*]
 ```
 
 <Info>
-Once a payout is `COMPLETED`, its status cannot be changed. Refunds should be handled as new commission adjustments.
+`affonso_update_payout` cannot change a completed payout. To undo a manual mark as paid, use `affonso_revert_payout`. That is rejected when Auto Payouts or Managed Payouts is on, or when the payout was sent by an automatic Stripe or PayPal transfer. If you need to drop the payout after the revert, delete it in the dashboard.
 </Info>
 
 ## Error Handling

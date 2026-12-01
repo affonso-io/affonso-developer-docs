@@ -4,6 +4,10 @@ api: "PUT https://api.affonso.io/v1/payouts/{id}"
 description: "Update a payout's status, payment method, or payment reference"
 ---
 
+<Info>
+To undo a manual mark as paid, use [Revert Payout](/api/endpoint/payouts/revert). This update endpoint cannot change a completed payout.
+</Info>
+
 ## Path Parameters
 
 <ParamField path="id" type="string" required>
