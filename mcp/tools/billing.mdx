@@ -1,0 +1,20 @@
+---
+title: "Billing tools"
+description: "Read Affonso invoices for your team over MCP"
+---
+
+Use `list_invoices` with an Affonso API key that has the `billing:read` scope. The tool reads the same invoices and fields as [List invoices](/api/endpoint/billing/list-invoices).
+
+| Argument | Type | Default | Description |
+|----------|------|---------|-------------|
+| `limit` | integer | 24 | Number of invoices to return, from 1 to 24 |
+| `response_format` | string | `markdown` | Choose `markdown` or `json` |
+
+```json Example tool arguments
+{
+  "limit": 5,
+  "response_format": "json"
+}
+```
+
+The `structuredContent.data` array contains the invoices, newest first. When billing is unavailable, the tool returns an error with code 503 and the message `Billing not available`.

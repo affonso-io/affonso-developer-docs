@@ -1,0 +1,73 @@
+---
+title: "List invoices"
+api: "GET https://api.affonso.io/v1/billing/invoices"
+description: "Read Affonso invoices for the authenticated team"
+---
+
+Use an Affonso API key with the `billing:read` scope. Invoices are ordered newest first. Teams without Stripe invoices receive an empty array.
+
+<ParamField query="limit" type="integer" default="24">
+  Number of invoices to return, from 1 to 24.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  The team's Stripe invoices.
+
+  <Expandable title="Invoice fields">
+    <ResponseField name="created" type="integer">
+      Creation time as Unix seconds.
+    </ResponseField>
+    <ResponseField name="number" type="string | null">
+      Stripe invoice number.
+    </ResponseField>
+    <ResponseField name="total" type="integer">
+      Stripe invoice total in the currency's smallest unit.
+    </ResponseField>
+    <ResponseField name="currency" type="string">
+      Lowercase ISO currency code from Stripe.
+    </ResponseField>
+    <ResponseField name="status" type="string | null">
+      Stripe invoice status.
+    </ResponseField>
+    <ResponseField name="hosted_invoice_url" type="string | null">
+      Link to the hosted invoice.
+    </ResponseField>
+    <ResponseField name="invoice_pdf" type="string | null">
+      Link to download the invoice PDF.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+A key without `billing:read` receives HTTP 403. When billing is unavailable, the endpoint returns HTTP 503 with the message `Billing not available`.
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/billing/invoices?limit=24" \
+  -H "Authorization: Bearer ${AFFONSO_API_KEY}"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": [
+    {
+      "created": 1796083200,
+      "number": "DEMO-0001",
+      "total": 4900,
+      "currency": "usd",
+      "status": "paid",
+      "hosted_invoice_url": "https://example.com/invoices/demo",
+      "invoice_pdf": "https://example.com/invoices/demo.pdf"
+    }
+  ]
+}
+```
+</ResponseExample>
