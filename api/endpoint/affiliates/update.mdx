@@ -213,7 +213,6 @@ curl -X PUT "https://api.affonso.io/v1/affiliates/cmj8pptm10002p3010z8mk9ak" \
 
 ## Notes
 
-- Payout details are validated before anything is written.
 - Updates to an existing payout method are only written if the stored payout method has not changed since it was validated. If another request changed it in the meantime, the API returns `409 Conflict` with code `PAYOUT_METHOD_CONFLICT` and the message "The payout method was changed by another request. Fetch it again and retry." This error has no `field`. Fetch the affiliate again and retry the update.
 - `409 Conflict` is also returned with code `DUPLICATE_ERROR` when a unique value, such as the email, is already in use.
 - Payout details are validated before anything is written. GB wire transfer validation failures return `400 Bad Request` with an `error.field` that points at the offending input:
