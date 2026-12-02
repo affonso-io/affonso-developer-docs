@@ -59,15 +59,34 @@ All body parameters are optional. Only include the fields you want to update.
 </ParamField>
 
 <ParamField body="payout_details" type="object">
-  Payout details (snake_case fields). Sending this object replaces credentials for the selected method and clears fields that belong to other methods. Omit it to keep stored credentials when you only change `payout_method`.
+  Payout details for the selected method. Input keys are camelCase. When you read the payout method back with `expand=payoutMethod`, the `payoutMethod.details` keys are snake_case. Sending this object replaces credentials for the selected method and clears fields that belong to other methods. Omit it to keep stored credentials when you only change `payout_method`.
 
   The required fields depend on the `payout_method`:
 
   - **Email-based methods** (`paypal`, `wise`, `payoneer`, `paxum`, `skrill`): `email` (string, valid email)
-  - **ID-based methods** (`webmoney`, `alipay`, `wechat`): `account_id` (string)
+  - **ID-based methods** (`webmoney`, `alipay`, `wechat`): `accountId` (string)
   - **Crypto methods** (`bitcoin`, `ethereum`): `address` (string, wallet address)
-  - **Wire transfer** (`wire_transfer`): `bank_name`, `account_number`, `swift_code`, `iban`, `routing_number`, `account_name` (all strings)
+  - **Wire transfer** (`wire_transfer`): `bankName`, `accountNumber`, `swiftCode`, `iban`, `routingNumber`, `accountName`, `country`, `sortCode` (all strings)
   - **Manual** (`manual`): No details required
+
+  Wire transfer bank country fields:
+
+  - `country`: bank country as an ISO 3166-1 alpha-2 code (2 letters, pattern `^[A-Za-z]{2}$`). Stored uppercased.
+  - `sortCode`: UK sort code. Only accepted when the bank country is `GB`.
+
+  **UK (GB) wire transfers.** When `payout_method` is `wire_transfer` and the bank country is `GB`:
+
+  - `sortCode` must be exactly 6 digits after spaces and hyphens are removed. `12-34-56` and `12 34 56` are both stored as `123456`. Dots are not accepted, so `12.34.56` is rejected.
+  - `routingNumber` is still accepted as an alias for the sort code. If you send both `sortCode` and `routingNumber`, their normalized values must match.
+  - `accountNumber` must be exactly 8 digits after spaces and hyphens are removed.
+  - `iban` and `swiftCode` are optional.
+  - The sort code and account number are stored as digits only. `accountName` works as before.
+
+  Sending `sortCode` for a wire transfer whose country is not `GB` returns `400`. Wire transfers for other countries are unchanged: there is no 8-digit account number rule.
+
+  **Bank country on update.** If `country` is omitted, the stored wire transfer country is used. A country left over from a non-wire payout method is cleared and does not trigger the GB rules.
+
+  **Partial GB updates.** If the sort code or account number is omitted, the stored wire transfer values are checked against the GB rules, but those omitted fields are never written back.
 </ParamField>
 
 <ParamField body="status" type="string">
@@ -191,6 +210,31 @@ curl -X PUT "https://api.affonso.io/v1/affiliates/cmj8pptm10002p3010z8mk9ak" \
 }
 ```
 </ResponseExample>
+
+## Notes
+
+- Payout details are validated before anything is written.
+- Updates to an existing payout method are only written if the stored payout method has not changed since it was validated. If another request changed it in the meantime, the API returns `409 Conflict` with code `PAYOUT_METHOD_CONFLICT` and the message "The payout method was changed by another request. Fetch it again and retry." This error has no `field`. Fetch the affiliate again and retry the update.
+- `409 Conflict` is also returned with code `DUPLICATE_ERROR` when a unique value, such as the email, is already in use.
+- Payout details are validated before anything is written. GB wire transfer validation failures return `400 Bad Request` with an `error.field` that points at the offending input:
+
+  | Code | Message | `field` |
+  |------|---------|---------|
+  | `INVALID_SORT_CODE` | Sort code must be exactly 6 digits for UK bank accounts | `payout_details.sortCode`, or `payout_details.routingNumber` when only `routingNumber` was sent |
+  | `INVALID_SORT_CODE` | sortCode and routingNumber must match for UK bank accounts | `payout_details.sortCode` |
+  | `INVALID_SORT_CODE` | Sort code is only supported for UK (GB) bank accounts | `payout_details.sortCode` |
+  | `INVALID_UK_ACCOUNT_NUMBER` | Account number must be exactly 8 digits for UK bank accounts | `payout_details.accountNumber` |
+
+  ```json
+  {
+    "success": false,
+    "error": {
+      "code": "INVALID_SORT_CODE",
+      "message": "Sort code must be exactly 6 digits for UK bank accounts",
+      "field": "payout_details.sortCode"
+    }
+  }
+  ```
 
 **Note:** Read the saved invoice record with `GET /v1/affiliates/{id}?expand=invoiceDetails`. Combine expands as needed: `promoCodes,commissionOverrides,invoiceDetails,payoutMethod`.
 
