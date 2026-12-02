@@ -120,6 +120,8 @@ Retrieve detailed information about a specific affiliate.
 
 <ParamField body="expand" type="array">
   Include related data: `promoCodes`, `commissionOverrides`, `invoiceDetails`, `payoutMethod`, `onboardingResponses`
+
+  With `payoutMethod`, wire transfer details include `country` (ISO 3166-1 alpha-2, or `null`) and `sort_code` (the 6-digit UK sort code for `GB`, `null` elsewhere).
 </ParamField>
 
 <ParamField body="response_format" type="string" default="markdown">
@@ -222,6 +224,18 @@ Create a new affiliate in your program. Provisions an affiliate Account and dura
   Initial partnership status: `pending`, `approved`, or `rejected`. Omit to auto-approve. No second update call is required.
 </ParamField>
 
+<ParamField body="payout_method" type="string">
+  Payout method. Valid values match `POST /v1/affiliates`.
+</ParamField>
+
+<ParamField body="payout_details" type="object">
+  Recipient details for `payout_method`.
+
+  Keys are camelCase: `email` for email-based methods, `accountId` for ID-based methods, `address` for crypto, and `bankName`, `accountNumber`, `swiftCode`, `iban`, `routingNumber`, `accountName`, `country`, `sortCode` for `wire_transfer`. `country` is an ISO 3166-1 alpha-2 code and is stored uppercased.
+
+  For UK wire transfers, set `country: "GB"` with `sortCode` (6 digits) and `accountNumber` (8 digits). Spaces and hyphens are removed before the check, so `12-34-56` is stored as `123456`. IBAN and SWIFT are optional. `routingNumber` is accepted as an alias for the sort code and must match `sortCode` if both are sent. `sortCode` is rejected for wire transfers outside `GB`. Validation runs before anything is written, with the same rules as the REST API.
+</ParamField>
+
 <ParamField body="response_format" type="string" default="markdown">
   Response format: `markdown` or `json`. Also accepted as `responseFormat`.
 </ParamField>
@@ -285,6 +299,12 @@ Update an existing affiliate's information.
 
 <ParamField body="payout_details" type="object">
   Payout details for the selected method. Sending this object replaces credentials and clears fields from other methods. Omit it to keep stored credentials when you only change `payout_method`.
+
+  Keys are camelCase: `email` for email-based methods, `accountId` for ID-based methods, `address` for crypto, and `bankName`, `accountNumber`, `swiftCode`, `iban`, `routingNumber`, `accountName`, `country`, `sortCode` for `wire_transfer`. `country` is an ISO 3166-1 alpha-2 code and is stored uppercased.
+
+  For UK wire transfers, set `country: "GB"` with `sortCode` (6 digits) and `accountNumber` (8 digits). Spaces and hyphens are removed before the check, so `12-34-56` is stored as `123456`. IBAN and SWIFT are optional. `routingNumber` is accepted as an alias for the sort code and must match `sortCode` if both are sent. `sortCode` is rejected for wire transfers outside `GB`. Validation runs before anything is written, with the same rules as the REST API.
+
+  If `country` is omitted on an update, the stored wire transfer country is used. On a partial GB update, an omitted sort code or account number is checked against the stored wire transfer record but is not written back. If another request changes the payout method during the update, the tool fails with "The payout method was changed by another request. Fetch it again and retry." Fetch the affiliate again and retry.
 </ParamField>
 
 <ParamField body="response_format" type="string" default="markdown">
@@ -357,3 +377,8 @@ Common errors you may encounter:
 | `DUPLICATE_ERROR` | Email already exists | Use a different email |
 | `PERMISSION_DENIED` | Missing required scope | Check your API key permissions |
 | `VALIDATION_ERROR` | Invalid parameter value | Check parameter format |
+| `INVALID_SORT_CODE` | GB wire transfer sort code is not 6 digits, `sortCode` and `routingNumber` differ, or `sortCode` was sent for a non-GB wire transfer | Send a 6-digit sort code for `GB` only |
+| `INVALID_UK_ACCOUNT_NUMBER` | GB wire transfer account number is not 8 digits | Send an 8-digit account number |
+| `PAYOUT_METHOD_CONFLICT` | The payout method was changed by another request during an update | Fetch the affiliate again and retry |
+
+The REST API returns these codes. The MCP tools surface the validation or conflict message text instead, for example "Sort code must be exactly 6 digits for UK bank accounts", "Account number must be exactly 8 digits for UK bank accounts", or "The payout method was changed by another request. Fetch it again and retry."

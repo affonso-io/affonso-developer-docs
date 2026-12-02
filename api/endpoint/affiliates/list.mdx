@@ -91,6 +91,29 @@ The response includes a paginated list of affiliates and pagination metadata.
 <ResponseField name="created_at" type="string">
   ISO 8601 timestamp of when the affiliate was created
 </ResponseField>
+
+<ResponseField name="payoutMethod" type="object | null">
+  The affiliate's payout method. Included only when `expand` includes `payoutMethod`. `null` when no payout method is set.
+
+  <Expandable title="Payout Method Properties">
+  <ResponseField name="type" type="string">
+    Payout method, lowercase with underscores (for example `paypal` or `wire_transfer`).
+  </ResponseField>
+
+  <ResponseField name="details" type="object">
+    Method-specific details. Keys are snake_case and values may be `null`. Email-based methods such as `paypal` return `email`. For `wire_transfer`, the details are:
+
+    - `bank_name` (string | null)
+    - `account_number` (string | null)
+    - `swift_code` (string | null)
+    - `iban` (string | null)
+    - `routing_number` (string | null): the raw stored value, unchanged from earlier responses.
+    - `account_name` (string | null)
+    - `country` (string | null): bank country as an ISO 3166-1 alpha-2 code, or `null`.
+    - `sort_code` (string | null): `wire_transfer` only. For `GB`, the 6-digit UK sort code as digits. A legacy stored value such as `60-16-13` is returned as `601613`. A stored value that is not a valid sort code is returned unchanged. `null` for other countries.
+  </ResponseField>
+  </Expandable>
+</ResponseField>
 </Expandable>
 </ResponseField>
 
