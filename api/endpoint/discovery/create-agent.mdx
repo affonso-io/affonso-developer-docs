@@ -1,18 +1,15 @@
 ---
 title: "Create an agent"
 api: "POST https://api.affonso.io/v1/discovery/agents"
-description: "Create a Discovery Agent that searches for affiliate prospects"
+description: "Create a Discovery Agent from a manual brief"
 ---
 
-Creates a Discovery Agent and requests its first search step. Requires the `write:discovery` permission and a plan that includes the Discovery Agent.
+Creates a Discovery Agent from a manual brief and requests its first search step. The agent then starts searching on its own. Requires the `write:discovery` permission and a plan that includes the Discovery Agent.
 
-There are two ways to create an agent:
-
-- **Website only.** Send `website` without `keywords` and `competitors`. Affonso analyzes the website like [Analyze website](/api/endpoint/discovery/analyze-website) and saves the suggested keywords and competitors as sources. Suggestions that name your own brand or point to your own domain are dropped. Suggested `product_brand` and `audience` fill any value you did not send.
-- **Manual sources.** Send at least one keyword or competitor. `product_brand` and `audience` are then required.
+Supply the product website, `product_brand`, `audience`, and at least one keyword or competitor URL. Missing brief fields are not filled in for you.
 
 <Info>
-  An agent needs at least one keyword or one competitor. Lookalike URLs do not count and are not accepted here. Add them after create with [Update lookalikes](/api/endpoint/discovery/update-lookalikes). `auto_approve` is not accepted on create. Set it with [Update an agent](/api/endpoint/discovery/update-agent).
+  Lookalike URLs do not count and are not accepted here. Add them after create with [Update lookalikes](/api/endpoint/discovery/update-lookalikes). `auto_approve` is not accepted on create. Set it with [Update an agent](/api/endpoint/discovery/update-agent).
 </Info>
 
 The body is strict. Unknown fields are rejected. For the full flow from setup to review, see [How the Discovery Agent works](/api/endpoint/discovery/get-setup-defaults#how-the-discovery-agent-works).
@@ -27,12 +24,12 @@ The body is strict. Unknown fields are rejected. For the full flow from setup to
   Display name, 1 to 160 characters. Defaults to `Discovery agent`.
 </ParamField>
 
-<ParamField body="product_brand" type="string">
-  Product or brand the agent finds partners for, 1 to 200 characters. Required when you send `keywords` or `competitors`.
+<ParamField body="product_brand" type="string" required>
+  Product or brand the agent finds partners for, 1 to 200 characters.
 </ParamField>
 
-<ParamField body="audience" type="string">
-  One-sentence description of the customers the product serves, 1 to 500 characters. Required when you send `keywords` or `competitors`.
+<ParamField body="audience" type="string" required>
+  One-sentence description of the customers the product serves, 1 to 500 characters.
 </ParamField>
 
 <ParamField body="language" type="string" default="en">
@@ -48,11 +45,11 @@ The body is strict. Unknown fields are rejected. For the full flow from setup to
 </ParamField>
 
 <ParamField body="keywords" type="string[]" default="[]">
-  Topics to search for, up to 25. Each keyword is 1 to 200 characters. Duplicates are removed without regard to case.
+  Topics to search for, up to 25. Each keyword is 1 to 200 characters. Duplicates are removed without regard to case. Send at least one keyword or one competitor.
 </ParamField>
 
 <ParamField body="competitors" type="string[]" default="[]">
-  Competitor website URLs, up to 25. Each must be a public `http` or `https` URL. Duplicates are removed.
+  Competitor website URLs, up to 25. Each must be a public `http` or `https` URL. Duplicates are removed. Send at least one keyword or one competitor.
 </ParamField>
 
 ## Response
@@ -165,12 +162,28 @@ Returns `201 Created` with the new agent. `latest_run` is `null` in this respons
 
 ## Errors
 
-- **400** `VALIDATION_ERROR`: the body is not valid JSON or fails validation. The message is `Invalid request` and `details` lists the invalid fields.
-- **400** `VALIDATION_ERROR`: the sources are not usable. Messages: `Manual sources require product_brand and audience`, `Website analysis found no usable search sources. Supply a keyword or competitor manually.`, or `Create a Discovery agent with at least one keyword or one competitor. Lookalikes do not count.`
+- **400** `VALIDATION_ERROR`: the body is not valid JSON or fails validation. The message is `Invalid request` and `details` lists each invalid field. A missing `product_brand` or `audience` returns `["Required"]` for that field. When both `keywords` and `competitors` are missing or empty, both fields return `["Provide at least one keyword or competitor"]`. Only the fields you left out or sent invalid appear in `details`, so a request that has keywords but no `audience` lists only `audience`.
 - **400** `UNSAFE_URL`: a URL is not a public http or https address. This covers URLs with credentials, local or private hosts, hosts that do not resolve, and hosts that resolve to a non-public address.
 - **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `write:discovery` permission.
 - **403** `FORBIDDEN`: your team does not have a plan that includes the Discovery Agent. The message is `Discovery Agent needs an active plan`.
-- **502** `ANALYZE_UNAVAILABLE`: you sent no keywords or competitors and the website could not be analyzed.
+
+A request with only `website` returns:
+
+```json Website only
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request",
+    "details": {
+      "product_brand": ["Required"],
+      "audience": ["Required"],
+      "keywords": ["Provide at least one keyword or competitor"],
+      "competitors": ["Provide at least one keyword or competitor"]
+    }
+  }
+}
+```
 
 ```json No active plan
 {
@@ -183,7 +196,7 @@ Returns `201 Created` with the new agent. `latest_run` is `null` in this respons
 ```
 
 <RequestExample>
-```bash cURL Manual sources
+```bash cURL
 curl -X POST "https://api.affonso.io/v1/discovery/agents" \
   -H "Authorization: Bearer sk_live_your_api_key" \
   -H "Content-Type: application/json" \
@@ -196,15 +209,6 @@ curl -X POST "https://api.affonso.io/v1/discovery/agents" \
     "exclude_groups": ["directories", "marketplaces"],
     "keywords": ["email marketing for small business"],
     "competitors": ["https://example.org"]
-  }'
-```
-
-```bash cURL Website only
-curl -X POST "https://api.affonso.io/v1/discovery/agents" \
-  -H "Authorization: Bearer sk_live_your_api_key" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "website": "https://example.com"
   }'
 ```
 </RequestExample>

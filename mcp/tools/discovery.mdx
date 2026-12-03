@@ -5,7 +5,7 @@ description: 'MCP tools to set up Discovery Agents, start searches, and review t
 
 ## Overview
 
-A Discovery Agent keeps searching the web for websites that could promote your product as affiliates. You brief it once with your website, product, audience, and search sources (keywords and competitors). It searches on its own and delivers matches for you to review. Approving a match queues a contact lookup. The agent also suggests new competitors and topics and waits for your yes or no before it searches them. It does not contact anyone for you.
+A Discovery Agent keeps searching the web for websites that could promote your product as affiliates. You brief it once with your website, product, audience, and search sources (keywords and competitors). It searches on its own and delivers matches for you to review. Approving a match starts the contact email search for it, the same as in the dashboard. The agent also suggests new competitors and topics and waits for your yes or no before it searches them. It does not contact anyone for you.
 
 The Discovery Agent tools mirror the REST endpoints under `/v1/discovery`. Each tool section links to its REST page for the full response fields. All tools support `response_format` (`markdown` or `json`, default `markdown`). `responseFormat` is accepted as an alias. Markdown returns the same JSON payload inside a fenced `json` block, and `structuredContent` always holds the result.
 
@@ -25,7 +25,6 @@ List tools use `limit` (1 to 100, default 20) and `offset` (default 0), not `pag
 |------|-------------|------------|
 | `affonso_get_discovery_setup_defaults` | Channels, exclusion groups, and source limits for a new agent | `read:discovery` |
 | `affonso_get_discovery_email_searches` | Email searches included, used, and left this month | `read:discovery` |
-| `affonso_analyze_discovery_website` | Suggest product wording, audience, keywords, and competitors from a website | `write:discovery` |
 | `affonso_get_discovery_domain` | Read the saved public profile of a root domain | `read:discovery` |
 | `affonso_create_discovery_agent` | Create an agent and request its first search step | `write:discovery` |
 | `affonso_list_discovery_agents` | List your team's agents | `read:discovery` |
@@ -53,14 +52,13 @@ List tools use `limit` (1 to 100, default 20) and `offset` (default 0), not `pag
 
 ## Workflow
 
-1. **Analyze** your website with `affonso_analyze_discovery_website` and edit the suggestions.
-2. **Create** the agent with `affonso_create_discovery_agent`. It requests its first search step on its own.
-3. **Start a run** with `affonso_start_discovery_agent_run` when you want it to search now. Check progress with `affonso_get_discovery_agent_overview`.
-4. **List matches** with `affonso_list_discovery_agent_matches`, for example with `bucket` set to `new`.
-5. **Review** each match with `affonso_review_discovery_match`. Approve to queue a contact lookup, or reject.
+1. **Create** the agent with `affonso_create_discovery_agent` from a manual brief: website, product, audience, and at least one keyword or competitor URL. It requests its first search step on its own.
+2. **Start a run** with `affonso_start_discovery_agent_run` when you want it to search now. Check progress with `affonso_get_discovery_agent_overview`.
+3. **List matches** with `affonso_list_discovery_agent_matches`, for example with `bucket` set to `new`.
+4. **Review** each match with `affonso_review_discovery_match`. Approve to start the contact email search, or reject. There is no separate tool to start an email search for one prospect. Check how many email searches are left with `affonso_get_discovery_email_searches`.
 
 ```
-Analyze https://example.com and create a Discovery Agent from the suggestions
+Create a Discovery Agent for https://example.com that finds blogs about email marketing for small shops
 Start a run for my Discovery Agent and show me the overview
 Show the new matches for my Discovery Agent and approve the ones with the highest fit score
 ```
@@ -95,22 +93,6 @@ Returns the team's monthly limit (`data.included`) and remaining credits (`data.
 
 ---
 
-## affonso_analyze_discovery_website
-
-Reads a public website and returns suggestions for an agent brief: `website`, `product_brand`, `audience`, up to 8 `keywords`, and up to 5 `competitors`. Nothing is saved. Same as [Analyze website](/api/endpoint/discovery/analyze-website).
-
-### Parameters
-
-<ParamField body="website" type="string" required>
-  Public `http` or `https` product website.
-</ParamField>
-
-<ParamField body="response_format" type="string" default="markdown">
-  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
-</ParamField>
-
----
-
 ## affonso_get_discovery_domain
 
 Reads the saved public profile of a root domain. Does not crawl, refresh, or buy data. Same as [Get domain profile](/api/endpoint/discovery/get-domain-profile), except that a missing profile returns `data: null` instead of an error.
@@ -129,7 +111,9 @@ Reads the saved public profile of a root domain. Does not crawl, refresh, or buy
 
 ## affonso_create_discovery_agent
 
-Creates a Discovery Agent and requests its first search step. Omit `keywords` and `competitors` to analyze the website and save its suggestions. When you send keywords or competitors, `product_brand` and `audience` are required. Lookalikes are not accepted here. Needs an active plan. Same as [Create an agent](/api/endpoint/discovery/create-agent).
+Creates a Discovery Agent from a manual brief and requests its first search step. `website`, `product_brand`, `audience`, and at least one keyword or competitor URL are required. Lookalikes are not accepted here. Needs an active plan. Same as [Create an agent](/api/endpoint/discovery/create-agent).
+
+Invalid or missing fields return a tool error whose JSON has the same `VALIDATION_ERROR` body and `details` as the REST endpoint. For example, a call with only `website` lists `product_brand` and `audience` as `Required` and both `keywords` and `competitors` as `Provide at least one keyword or competitor`. The MCP request itself still succeeds over HTTP, and the error is in the tool result.
 
 ### Parameters
 
@@ -141,11 +125,11 @@ Creates a Discovery Agent and requests its first search step. Omit `keywords` an
   Display name, 1 to 160 characters. Defaults to `Discovery agent`.
 </ParamField>
 
-<ParamField body="product_brand" type="string">
+<ParamField body="product_brand" type="string" required>
   Product or brand the agent finds partners for, 1 to 200 characters.
 </ParamField>
 
-<ParamField body="audience" type="string">
+<ParamField body="audience" type="string" required>
   One-sentence description of the customers, 1 to 500 characters.
 </ParamField>
 
@@ -162,11 +146,11 @@ Creates a Discovery Agent and requests its first search step. Omit `keywords` an
 </ParamField>
 
 <ParamField body="keywords" type="string[]" default="[]">
-  Up to 25 topics, each 1 to 200 characters.
+  Up to 25 topics, each 1 to 200 characters. Send at least one keyword or one competitor.
 </ParamField>
 
 <ParamField body="competitors" type="string[]" default="[]">
-  Up to 25 public competitor website URLs.
+  Up to 25 public competitor website URLs. Send at least one keyword or one competitor.
 </ParamField>
 
 <ParamField body="response_format" type="string" default="markdown">
@@ -495,7 +479,7 @@ Gets one delivered match with `status`, `review_decision`, review timestamps, `f
 
 ## affonso_review_discovery_match
 
-Approves, rejects, marks contacted, or marks won on one match. Approve queues a contact lookup once. Sending the same action again succeeds. An action that is not allowed in the current status returns an error. Same as [Review a match](/api/endpoint/discovery/review-match), which lists the allowed transitions.
+Approves, rejects, marks contacted, or marks won on one match. Approve starts the contact email search once, the same as in the dashboard. Sending the same action again succeeds. An action that is not allowed in the current status returns an error. Same as [Review a match](/api/endpoint/discovery/review-match), which lists the allowed transitions.
 
 ### Parameters
 

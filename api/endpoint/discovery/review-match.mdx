@@ -8,12 +8,14 @@ Approves or rejects a delivered match, or records outreach progress. Requires th
 
 | Action | Effect | Allowed when |
 |--------|--------|--------------|
-| `approve` | Sets `review_decision` to `accepted` and queues a contact lookup once. Status becomes `contact_enriching`, or `outreach_ready` or `contact_not_found` when a lookup already finished | Status is not `contacted`, `won`, or `discarded`. The match must belong to an agent |
+| `approve` | Sets `review_decision` to `accepted` and starts the contact email search once. Status becomes `contact_enriching`, or `outreach_ready` or `contact_not_found` when a search already finished | Status is not `contacted`, `won`, or `discarded`. The match must belong to an agent |
 | `reject` | Sets `review_decision` to `rejected` and status to `rejected` | Status is not `contacted`, `won`, or `discarded` |
 | `mark_contacted` | Sets status to `contacted` | Status is `outreach_ready` or `contacted` |
 | `mark_won` | Sets status to `won` | Status is `outreach_ready`, `contacted`, or `won` |
 
 Sending the same action again succeeds and returns the match unchanged. Rejecting a match adds its domain or creator to the agent's [hard list](/api/endpoint/discovery/list-hard-list). Approving a match removes it from the hard list. A rejection applies to your team's match only.
+
+Approving is how the API starts the contact email search for a prospect, the same as in the dashboard. There is no separate endpoint to start an email search. [Get email searches](/api/endpoint/discovery/get-email-searches) shows how many are left this month.
 
 ## Path Parameters
 

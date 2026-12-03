@@ -132,7 +132,6 @@
                     "pages": [
                       "api/endpoint/discovery/get-setup-defaults",
                       "api/endpoint/discovery/get-email-searches",
-                      "api/endpoint/discovery/analyze-website",
                       "api/endpoint/discovery/get-domain-profile"
                     ]
                   },

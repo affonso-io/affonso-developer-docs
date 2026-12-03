@@ -12,9 +12,9 @@ The response is the same for every team.
 
 A Discovery Agent keeps searching the web for websites that could promote your product as affiliates. You brief it once with your website, product, audience, and search sources. It then searches on its own and delivers matches (prospects) for you to review.
 
-1. **Brief the agent.** [Analyze your website](/api/endpoint/discovery/analyze-website) to get suggested product wording, audience, keywords, and competitors, then [create the agent](/api/endpoint/discovery/create-agent). An agent needs at least one keyword or one competitor.
+1. **Brief the agent.** [Create the agent](/api/endpoint/discovery/create-agent) with your website, product, audience, and at least one keyword or competitor URL.
 2. **It searches.** The agent requests its first search step when it is created and keeps searching while it is live. You can ask it to [search now](/api/endpoint/discovery/start-run). The agent decides what to search.
-3. **You review matches.** [List matches](/api/endpoint/discovery/list-matches) and [approve or reject](/api/endpoint/discovery/review-match) each one. Approving a match queues a contact lookup for it. Rejecting a match adds its domain or creator to the agent's [hard list](/api/endpoint/discovery/list-hard-list).
+3. **You review matches.** [List matches](/api/endpoint/discovery/list-matches) and [approve or reject](/api/endpoint/discovery/review-match) each one. Approving a match starts the contact email search for it, the same as in the dashboard. Rejecting a match adds its domain or creator to the agent's [hard list](/api/endpoint/discovery/list-hard-list).
 4. **It suggests new directions.** The agent proposes new competitors and topics and waits for your [yes or no](/api/endpoint/discovery/decide-direction) before it searches them.
 
 The agent does not contact anyone for you. Every Discovery endpoint needs the `read:discovery` or `write:discovery` permission. See [Authentication](/api/authentication).
