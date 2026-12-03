@@ -63,6 +63,7 @@ API keys can have different permission levels:
 | `API_KEY_DISABLED` | Key has been deactivated |
 | `API_KEY_EXPIRED` | Key has expired |
 | `INSUFFICIENT_PERMISSIONS` | Key lacks required permission |
+| `ACCOUNT_BANNED` | The team's owner account is suspended. Returned with HTTP 403 for API keys and OAuth/MCP tokens |
 
 ```json Example Error
 {
