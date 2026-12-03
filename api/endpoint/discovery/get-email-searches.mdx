@@ -6,18 +6,7 @@ description: "Read how many Discovery email searches your team has left this mon
 
 Returns your team's Discovery email searches for the current calendar month: the monthly allowance, how many were used, and how many are left. Requires the `read:discovery` permission.
 
-The allowance depends on your plan:
-
-| Plan | Email searches per month |
-|------|--------------------------|
-| Launch | 25 |
-| Growth | 100 |
-| Elite and Enterprise | 250 |
-| No active plan or Revenue Pass only | 0 |
-
-<Note>
-  The `included` value in the response is the allowance that applies to your team. Use it instead of the table when you need the exact number.
-</Note>
+The response returns your team's monthly limit (`included`) and remaining credits (`remaining`) for its plan, along with how many searches were used this month (`used`). To see the allowance for each plan, read [Discovery credits](https://affonso.io/help/affiliate-finder/discovery-credits) in the Help Center.
 
 ## Response
 
@@ -57,9 +46,9 @@ curl "https://api.affonso.io/v1/discovery/email-searches" \
 {
   "success": true,
   "data": {
-    "included": 100,
-    "used": 12,
-    "remaining": 88
+    "included": 15,
+    "used": 4,
+    "remaining": 11
   }
 }
 ```
