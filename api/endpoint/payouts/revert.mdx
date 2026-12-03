@@ -1,0 +1,147 @@
+---
+title: "Revert Payout"
+api: "POST https://api.affonso.io/v1/payouts/{id}/revert"
+description: "Undo a manual mark as paid. The payout returns to pending and its commissions return to ready_for_payment."
+---
+
+Undo a manual mark as paid. Requires `write:payouts` permission.
+
+The operation atomically changes the payout from `completed` to `pending` and linked commissions from `paid` to `ready_for_payment`. Multi-level commissions marked paid with them also revert unless they belong to another completed payout. Refunded, declined, and disputed commissions are left alone. Invoice fields stay unchanged. After reverting, you can delete the payout in the dashboard.
+
+<Warning>
+Reverting is rejected when Auto Payouts or Managed Payouts are active for the program, or when the payout was sent by an automatic Stripe or PayPal transfer. This operation changes payment status.
+</Warning>
+
+Operation ID: `revertPayout`.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the payout to revert.
+</ParamField>
+
+## Body Parameters
+
+The request body is required.
+
+<ParamField body="reason" type="string" required>
+  Trimmed reason, between 3 and 1000 characters. Stored in the audit log.
+</ParamField>
+
+<ParamField body="confirm" type="boolean" required>
+  Must be the literal `true`. Otherwise validation returns: `Set confirm to true to revert this payout`.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Always `true` for a successful response.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The pending payout and revert summary.
+  <Expandable title="Data Object Properties">
+<ResponseField name="id" type="string">
+  Unique payout identifier.
+</ResponseField>
+<ResponseField name="affiliate_id" type="string">
+  Affiliate identifier.
+</ResponseField>
+<ResponseField name="invoice_number" type="number">
+  Preserved invoice number.
+</ResponseField>
+<ResponseField name="amount" type="number">
+  Payout amount.
+</ResponseField>
+<ResponseField name="status" type="string">
+  Returns `pending`.
+</ResponseField>
+<ResponseField name="payment_method" type="string | null">
+  Payment method.
+</ResponseField>
+<ResponseField name="payment_reference" type="null">
+  Cleared on revert.
+</ResponseField>
+<ResponseField name="processed_at" type="null">
+  Cleared on revert.
+</ResponseField>
+<ResponseField name="managed_payout" type="boolean">
+  Whether this is a managed payout.
+</ResponseField>
+<ResponseField name="affiliate" type="object | null">
+  Affiliate information with `name` and `email`, or null.
+</ResponseField>
+<ResponseField name="created_at" type="string">
+  ISO 8601 creation timestamp.
+</ResponseField>
+<ResponseField name="updated_at" type="string">
+  ISO 8601 last update timestamp.
+</ResponseField>
+<ResponseField name="revert" type="object">
+  <Expandable title="Revert Summary">
+    <ResponseField name="reason" type="string">The trimmed audit reason.</ResponseField>
+    <ResponseField name="commissions_reverted" type="integer">Number of linked commissions reverted.</ResponseField>
+    <ResponseField name="multi_level_commissions_reverted" type="integer">Number of multi-level commissions reverted.</ResponseField>
+  </Expandable>
+</ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+| Status | Error | Description |
+|--------|-------|-------------|
+| 400 | Validation error | Invalid body, reason, or confirmation. |
+| 400 | `INVALID_STATUS_TRANSITION` | `Only completed payouts can be reverted. Current status: {status}` |
+| 401 | Unauthorized | Authentication required. |
+| 403 | Forbidden | Requires `write:payouts`. |
+| 404 | Not found | `Payout not found` |
+| 409 | `AUTOMATIC_PAYOUTS_ACTIVE` | `Cannot revert a payout while Auto Payouts or Managed Payouts are active for this program.` |
+| 409 | `AUTOMATIC_TRANSFER_LOCKED` | `This payout was sent by an automatic transfer and cannot be reverted by a status change.` |
+| 409 | `CONFLICT` | Commissions cannot be reverted, for example: `Cannot revert: no linked commission is PAID.` |
+
+<Info>
+A successful revert emits `payout.updated` and `transaction.updated` webhooks, not `payout.paid`.
+</Info>
+
+<RequestExample>
+```bash cURL
+curl -X POST "https://api.affonso.io/v1/payouts/pay_abc123/revert" \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "reason": "Marked as paid by mistake",
+    "confirm": true
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": {
+    "id": "pay_abc123",
+    "affiliate_id": "aff_456def",
+    "invoice_number": 1001,
+    "amount": 150,
+    "status": "pending",
+    "payment_method": "bank_transfer",
+    "payment_reference": null,
+    "processed_at": null,
+    "managed_payout": false,
+    "affiliate": {
+      "name": "John Doe",
+      "email": "john@example.com"
+    },
+    "created_at": "2026-11-30T10:00:00Z",
+    "updated_at": "2026-11-30T22:00:00Z",
+    "revert": {
+      "reason": "Marked as paid by mistake",
+      "commissions_reverted": 3,
+      "multi_level_commissions_reverted": 1
+    }
+  }
+}
+```
+</ResponseExample>

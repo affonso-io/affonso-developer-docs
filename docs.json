@@ -117,7 +117,8 @@
                 "pages": [
                   "api/endpoint/payouts/list",
                   "api/endpoint/payouts/get",
-                  "api/endpoint/payouts/update"
+                  "api/endpoint/payouts/update",
+                  "api/endpoint/payouts/revert"
                 ]
               },
               {

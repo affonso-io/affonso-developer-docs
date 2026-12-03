@@ -10,7 +10,7 @@ Payout events track the payment lifecycle for affiliate commissions.
 | Event | Description |
 |-------|-------------|
 | `payout.created` | New payout is created for an affiliate |
-| `payout.updated` | Payout is modified (universal event) |
+| `payout.updated` | Payout is modified (universal event), including when a manual mark as paid is reverted (`completed` → `pending`) |
 | `payout.paid` | Payout is marked as completed |
 | `payout.failed` | Payout fails |
 | `payout.deleted` | Payout is deleted |
