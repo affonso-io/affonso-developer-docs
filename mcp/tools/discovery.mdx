@@ -1,0 +1,692 @@
+---
+title: 'Discovery Agent Tools'
+description: 'MCP tools to set up Discovery Agents, start searches, and review the prospects they find'
+---
+
+## Overview
+
+A Discovery Agent keeps searching the web for websites that could promote your product as affiliates. You brief it once with your website, product, audience, and search sources (keywords and competitors). It searches on its own and delivers matches for you to review. Approving a match queues a contact lookup. The agent also suggests new competitors and topics and waits for your yes or no before it searches them. It does not contact anyone for you.
+
+The Discovery Agent tools mirror the REST endpoints under `/v1/discovery`. Each tool section links to its REST page for the full response fields. All tools support `response_format` (`markdown` or `json`, default `markdown`). `responseFormat` is accepted as an alias. Markdown returns the same JSON payload inside a fenced `json` block, and `structuredContent` always holds the result.
+
+<Info>
+Read tools need `read:discovery`. Tools that change data need `write:discovery`, which also grants `read:discovery`. There is no `delete:discovery` scope: deleting an agent needs `write:discovery`. Creating an agent, resuming an agent, and starting a run also need a plan that includes the Discovery Agent.
+</Info>
+
+<Note>
+The Affiliate Finder tools are discontinued. Use these tools instead. See [Finder tools](/mcp/tools/finder).
+</Note>
+
+List tools use `limit` (1 to 100, default 20) and `offset` (default 0), not `page`. Their `pagination` object reports `total`, `count`, `offset`, `limit`, `has_more`, and `next_offset` when another page exists.
+
+## Available Tools
+
+| Tool | Description | Permission |
+|------|-------------|------------|
+| `affonso_get_discovery_setup_defaults` | Channels, exclusion groups, and source limits for a new agent | `read:discovery` |
+| `affonso_get_discovery_email_searches` | Email searches included, used, and left this month | `read:discovery` |
+| `affonso_analyze_discovery_website` | Suggest product wording, audience, keywords, and competitors from a website | `write:discovery` |
+| `affonso_get_discovery_domain` | Read the saved public profile of a root domain | `read:discovery` |
+| `affonso_create_discovery_agent` | Create an agent and request its first search step | `write:discovery` |
+| `affonso_list_discovery_agents` | List your team's agents | `read:discovery` |
+| `affonso_get_discovery_agent` | Get one agent with its brief, sources, and latest run | `read:discovery` |
+| `affonso_update_discovery_agent` | Change the brief, sources, or `auto_approve` | `write:discovery` |
+| `affonso_delete_discovery_agent` | Delete an agent. Runs and matches are kept | `write:discovery` |
+| `affonso_pause_discovery_agent` | Stop an agent from starting new runs | `write:discovery` |
+| `affonso_resume_discovery_agent` | Turn a paused agent live again | `write:discovery` |
+| `affonso_get_discovery_agent_overview` | State, blockers, match counts, and the last 8 runs | `read:discovery` |
+| `affonso_get_discovery_agent_lookalikes` | Read the lookalike page URLs | `read:discovery` |
+| `affonso_update_discovery_agent_lookalikes` | Replace the lookalike page URLs | `write:discovery` |
+| `affonso_start_discovery_agent_run` | Ask the agent to search now | `write:discovery` |
+| `affonso_list_discovery_agent_runs` | List search runs | `read:discovery` |
+| `affonso_list_discovery_search_cursors` | See how far each search query has been read | `read:discovery` |
+| `affonso_list_discovery_agent_matches` | List delivered prospects | `read:discovery` |
+| `affonso_get_discovery_match` | Get one match with its review decision and contact status | `read:discovery` |
+| `affonso_review_discovery_match` | Approve, reject, mark contacted, or mark won | `write:discovery` |
+| `affonso_list_discovery_agent_directions` | List topics, competitors, and similar products to search | `read:discovery` |
+| `affonso_decide_discovery_direction` | Accept or reject a suggested direction | `write:discovery` |
+| `affonso_list_discovery_similar_products` | List similar products linked to the agent's directions | `read:discovery` |
+| `affonso_list_discovery_hard_list` | List blocked domains and creators | `read:discovery` |
+| `affonso_get_discovery_hard_list_item` | Get one blocked domain or creator | `read:discovery` |
+| `affonso_list_discovery_exclusion_proposals` | List proposed exclusions | `read:discovery` |
+| `affonso_get_discovery_exclusion_proposal` | Get one proposed exclusion | `read:discovery` |
+
+## Workflow
+
+1. **Analyze** your website with `affonso_analyze_discovery_website` and edit the suggestions.
+2. **Create** the agent with `affonso_create_discovery_agent`. It requests its first search step on its own.
+3. **Start a run** with `affonso_start_discovery_agent_run` when you want it to search now. Check progress with `affonso_get_discovery_agent_overview`.
+4. **List matches** with `affonso_list_discovery_agent_matches`, for example with `bucket` set to `new`.
+5. **Review** each match with `affonso_review_discovery_match`. Approve to queue a contact lookup, or reject.
+
+```
+Analyze https://example.com and create a Discovery Agent from the suggestions
+Start a run for my Discovery Agent and show me the overview
+Show the new matches for my Discovery Agent and approve the ones with the highest fit score
+```
+
+## Errors
+
+Errors are returned as tool errors with the same message as the matching REST error, for example `Discovery agent not found` or `Discovery Agent needs an active plan`. A connection without the required scope gets a tool error naming the missing scope. Invalid arguments return a validation error.
+
+---
+
+## affonso_get_discovery_setup_defaults
+
+Returns the channels, default language, exclusion groups, and the maximum keywords (25), competitors (25), and lookalike URLs (5) per agent. Same as [Get setup defaults](/api/endpoint/discovery/get-setup-defaults).
+
+### Parameters
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_get_discovery_email_searches
+
+Returns `data.included` (monthly allowance), `data.used`, and `data.remaining` for the current month. Same as [Get email searches](/api/endpoint/discovery/get-email-searches).
+
+### Parameters
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_analyze_discovery_website
+
+Reads a public website and returns suggestions for an agent brief: `website`, `product_brand`, `audience`, up to 8 `keywords`, and up to 5 `competitors`. Nothing is saved. Same as [Analyze website](/api/endpoint/discovery/analyze-website).
+
+### Parameters
+
+<ParamField body="website" type="string" required>
+  Public `http` or `https` product website.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_get_discovery_domain
+
+Reads the saved public profile of a root domain. Does not crawl, refresh, or buy data. Same as [Get domain profile](/api/endpoint/discovery/get-domain-profile), except that a missing profile returns `data: null` instead of an error.
+
+### Parameters
+
+<ParamField body="domain" type="string" required>
+  Root domain, for example `example.com`. 3 to 253 characters.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_create_discovery_agent
+
+Creates a Discovery Agent and requests its first search step. Omit `keywords` and `competitors` to analyze the website and save its suggestions. When you send keywords or competitors, `product_brand` and `audience` are required. Lookalikes are not accepted here. Needs an active plan. Same as [Create an agent](/api/endpoint/discovery/create-agent).
+
+### Parameters
+
+<ParamField body="website" type="string" required>
+  Public `http` or `https` product website.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Display name, 1 to 160 characters. Defaults to `Discovery agent`.
+</ParamField>
+
+<ParamField body="product_brand" type="string">
+  Product or brand the agent finds partners for, 1 to 200 characters.
+</ParamField>
+
+<ParamField body="audience" type="string">
+  One-sentence description of the customers, 1 to 500 characters.
+</ParamField>
+
+<ParamField body="language" type="string" default="en">
+  Two-letter ISO 639-1 language code.
+</ParamField>
+
+<ParamField body="channel" type="string" default="websites">
+  Only `websites` is accepted.
+</ParamField>
+
+<ParamField body="exclude_groups" type="string[]" default="[]">
+  Up to 5 of `directories`, `marketplaces`, `social_networks`, `news`, `review_sites`.
+</ParamField>
+
+<ParamField body="keywords" type="string[]" default="[]">
+  Up to 25 topics, each 1 to 200 characters.
+</ParamField>
+
+<ParamField body="competitors" type="string[]" default="[]">
+  Up to 25 public competitor website URLs.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+Returns the new agent in `data`, with the same fields as [Get an agent](/api/endpoint/discovery/get-agent).
+
+---
+
+## affonso_list_discovery_agents
+
+Lists your team's agents, newest first. Deleted agents are not included. Same as [List agents](/api/endpoint/discovery/list-agents).
+
+### Parameters
+
+<ParamField body="limit" type="integer" default="20">
+  Results per page, 1 to 100.
+</ParamField>
+
+<ParamField body="offset" type="integer" default="0">
+  Number of results to skip.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_get_discovery_agent
+
+Gets one agent with its brief, sources, `can_start`, `auto_approve`, scheduling state, and `latest_run`. Same as [Get an agent](/api/endpoint/discovery/get-agent).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_update_discovery_agent
+
+Changes the brief, sources, or `auto_approve`. Send at least one field besides `agent_id`. `keywords` and `competitors` replace the saved lists. The agent must keep at least one keyword or competitor. Same as [Update an agent](/api/endpoint/discovery/update-agent).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Display name, 1 to 160 characters.
+</ParamField>
+
+<ParamField body="website" type="string">
+  Public `http` or `https` product website.
+</ParamField>
+
+<ParamField body="product_brand" type="string">
+  1 to 200 characters.
+</ParamField>
+
+<ParamField body="audience" type="string">
+  1 to 500 characters.
+</ParamField>
+
+<ParamField body="language" type="string">
+  Two-letter ISO 639-1 language code.
+</ParamField>
+
+<ParamField body="channel" type="string">
+  Only `websites` is accepted.
+</ParamField>
+
+<ParamField body="exclude_groups" type="string[]">
+  Up to 5 exclusion groups. An empty list clears them.
+</ParamField>
+
+<ParamField body="keywords" type="string[]">
+  Replaces the saved keywords. Up to 25.
+</ParamField>
+
+<ParamField body="competitors" type="string[]">
+  Replaces the saved competitor URLs. Up to 25.
+</ParamField>
+
+<ParamField body="auto_approve" type="boolean">
+  When `true`, newly delivered prospects are approved automatically and queued for contact enrichment.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_delete_discovery_agent
+
+Deletes an agent. Sets `archived_at` and `paused_at` to the current time and `schedulable` to `false`. Runs and matches are kept. Deleting again returns the deleted agent. Marked as destructive. Same as [Delete an agent](/api/endpoint/discovery/delete-agent).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_pause_discovery_agent
+
+Pauses an agent so no new runs start. A run in progress is left alone. Pausing again returns the current agent. Same as [Pause an agent](/api/endpoint/discovery/pause-agent).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_resume_discovery_agent
+
+Turns a paused agent live again. Resuming again returns the current agent. Needs an active plan. Same as [Resume an agent](/api/endpoint/discovery/resume-agent).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_get_discovery_agent_overview
+
+Returns the overview the dashboard shows: `live` or `paused` state, `blockers` and `primary_blocker`, counts of delivered matches, and the last 8 runs. Read-only. Same as [Get agent overview](/api/endpoint/discovery/get-agent-overview).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_get_discovery_agent_lookalikes
+
+Returns `agent_id` and the saved `lookalikes` URL list. Lookalikes are separate from competitors. Same as [Get lookalikes](/api/endpoint/discovery/get-lookalikes).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_update_discovery_agent_lookalikes
+
+Replaces the lookalike page URLs. An empty list clears them. Same as [Update lookalikes](/api/endpoint/discovery/update-lookalikes).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="lookalikes" type="string[]" required>
+  Up to 5 public `http` or `https` URLs.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_start_discovery_agent_run
+
+Asks the agent to search now. The agent decides what to search. Fails when the agent is paused or has no keyword or competitor. Needs an active plan. Returns the started or running step in `data`. Unlike REST, the tool does not tell you whether a new step started. Same as [Start a run](/api/endpoint/discovery/start-run).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="depth" type="integer" default="10">
+  Ignored. If sent, it must be an integer from 1 to 100.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_list_discovery_agent_runs
+
+Lists search runs, newest first. Same as [List runs](/api/endpoint/discovery/list-runs).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="limit" type="integer" default="20">
+  Results per page, 1 to 100.
+</ParamField>
+
+<ParamField body="offset" type="integer" default="0">
+  Number of results to skip.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_list_discovery_search_cursors
+
+Shows how far each search query has been read (`fetched_up_to_rank`). Read-only. Does not start a search. Same as [List search cursors](/api/endpoint/discovery/list-search-cursors).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="source_type" type="string">
+  `topic`, `competitor`, or `lookalike`.
+</ParamField>
+
+<ParamField body="limit" type="integer" default="20">
+  Results per page, 1 to 100.
+</ParamField>
+
+<ParamField body="offset" type="integer" default="0">
+  Number of results to skip.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_list_discovery_agent_matches
+
+Lists delivered prospects, newest first. Each item has `id`, `prospect_domain`, `prospect_name`, `fit_score`, `review_decision`, `status`, `contact_status`, `delivery_state`, and `created_at`. A `null` review decision means not reviewed. Same as [List matches](/api/endpoint/discovery/list-matches).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="review_decision" type="string">
+  `none`, `accepted`, or `rejected`.
+</ParamField>
+
+<ParamField body="bucket" type="string">
+  `new`, `approved`, `rejected`, `contacted`, or `won`.
+</ParamField>
+
+<ParamField body="delivery_state" type="string" default="delivered">
+  Deprecated. Every value (`pending_email`, `delivered`, `all`) returns delivered matches only.
+</ParamField>
+
+<ParamField body="limit" type="integer" default="20">
+  Results per page, 1 to 100.
+</ParamField>
+
+<ParamField body="offset" type="integer" default="0">
+  Number of results to skip.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_get_discovery_match
+
+Gets one delivered match with `status`, `review_decision`, review timestamps, `fit_score`, and `contact_status` (`enriching`, `ready`, `not_found`, or `null`). Same as [Get a match](/api/endpoint/discovery/get-match).
+
+### Parameters
+
+<ParamField body="match_id" type="string" required>
+  Match ID from `affonso_list_discovery_agent_matches`.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_review_discovery_match
+
+Approves, rejects, marks contacted, or marks won on one match. Approve queues a contact lookup once. Sending the same action again succeeds. An action that is not allowed in the current status returns an error. Same as [Review a match](/api/endpoint/discovery/review-match), which lists the allowed transitions.
+
+### Parameters
+
+<ParamField body="match_id" type="string" required>
+  Match ID from `affonso_list_discovery_agent_matches`.
+</ParamField>
+
+<ParamField body="action" type="string">
+  `approve`, `reject`, `mark_contacted`, or `mark_won`.
+</ParamField>
+
+<ParamField body="review_decision" type="string">
+  Older alternative to `action`: `accepted` approves, `rejected` rejects. Send `action` or `review_decision`. If you send both, they must agree.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_list_discovery_agent_directions
+
+Lists the topics, competitors, and similar products the agent searches or plans to search. Read-only. Use `origin` `weekly_approval` with `status` `pending` to find suggestions waiting for your decision. Same as [List directions](/api/endpoint/discovery/list-directions).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="kind" type="string">
+  `topic`, `competitor`, or `similar_product`.
+</ParamField>
+
+<ParamField body="status" type="string">
+  `pending`, `searched`, or `exhausted`.
+</ParamField>
+
+<ParamField body="origin" type="string">
+  `agent_source`, `confirmed_fit`, `shared_similar_product`, `review_accepted_cluster`, or `weekly_approval`.
+</ParamField>
+
+<ParamField body="limit" type="integer" default="20">
+  Results per page, 1 to 100.
+</ParamField>
+
+<ParamField body="offset" type="integer" default="0">
+  Number of results to skip.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_decide_discovery_direction
+
+Accepts or rejects one suggested competitor or topic. `accept` lets the agent search it. `reject` closes it for good. Returns the updated direction. Same as [Decide on a direction](/api/endpoint/discovery/decide-direction).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID that owns the suggestion.
+</ParamField>
+
+<ParamField body="direction_id" type="string" required>
+  Direction ID from `affonso_list_discovery_agent_directions`.
+</ParamField>
+
+<ParamField body="decision" type="string" required>
+  `accept` or `reject`.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_list_discovery_similar_products
+
+Lists similar products from the shared catalog that are linked to the agent's directions. Read-only. Same as [List similar products](/api/endpoint/discovery/list-similar-products).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="limit" type="integer" default="20">
+  Results per page, 1 to 100.
+</ParamField>
+
+<ParamField body="offset" type="integer" default="0">
+  Number of results to skip.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_list_discovery_hard_list
+
+Lists the domains and creators blocked for the agent. Read-only. Same as [List hard list](/api/endpoint/discovery/list-hard-list).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="subject_kind" type="string">
+  `domain` or `creator`.
+</ParamField>
+
+<ParamField body="limit" type="integer" default="20">
+  Results per page, 1 to 100.
+</ParamField>
+
+<ParamField body="offset" type="integer" default="0">
+  Number of results to skip.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_get_discovery_hard_list_item
+
+Gets one blocked domain or creator. Same as [Get hard-list item](/api/endpoint/discovery/get-hard-list-item).
+
+### Parameters
+
+<ParamField body="hard_list_id" type="string" required>
+  Hard-list item ID from `affonso_list_discovery_hard_list`.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_list_discovery_exclusion_proposals
+
+Lists the weekly exclusion proposals for the agent. Read-only. Does not accept or dismiss them. Same as [List exclusion proposals](/api/endpoint/discovery/list-exclusion-proposals).
+
+### Parameters
+
+<ParamField body="agent_id" type="string" required>
+  Agent ID.
+</ParamField>
+
+<ParamField body="kind" type="string">
+  `host`, `creator`, or `topic`.
+</ParamField>
+
+<ParamField body="status" type="string">
+  `proposed`, `accepted`, or `dismissed`.
+</ParamField>
+
+<ParamField body="limit" type="integer" default="20">
+  Results per page, 1 to 100.
+</ParamField>
+
+<ParamField body="offset" type="integer" default="0">
+  Number of results to skip.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>
+
+---
+
+## affonso_get_discovery_exclusion_proposal
+
+Gets one weekly exclusion proposal. Read-only. Same as [Get exclusion proposal](/api/endpoint/discovery/get-exclusion-proposal).
+
+### Parameters
+
+<ParamField body="proposal_id" type="string" required>
+  Proposal ID from `affonso_list_discovery_exclusion_proposals`.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`. Also accepted as `responseFormat`.
+</ParamField>

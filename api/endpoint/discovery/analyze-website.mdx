@@ -1,0 +1,95 @@
+---
+title: "Analyze website"
+api: "POST https://api.affonso.io/v1/discovery/analyze"
+description: "Get suggested product wording, audience, keywords, and competitors from a website"
+---
+
+Reads a public website and returns suggestions for a Discovery Agent brief: a product line, a one-sentence audience, keywords, and competitor URLs. Nothing is saved and no agent is created. Edit the suggestions and pass them to [Create an agent](/api/endpoint/discovery/create-agent). Requires the `write:discovery` permission.
+
+<Info>
+  Only public `http` and `https` websites on the default port can be analyzed. The website must return HTML. Up to 10 redirects are followed.
+</Info>
+
+How the suggestions are built:
+
+- `product_brand` comes from the site name in the page metadata, then the page title, then the hostname. At most 200 characters.
+- `audience` comes from the page description. When the page has none, it is `People looking for {product_brand}.` At most 500 characters.
+- `keywords` come from the page title, the keywords meta tag, and headings. At most 8.
+- `competitors` are links on the page to other websites. At most 5.
+
+## Body Parameters
+
+<ParamField body="website" type="string" required>
+  Public product website, for example `https://example.com`. Must be a valid `http` or `https` URL.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Suggestions for the agent brief.
+
+  <Expandable title="Data fields">
+    <ResponseField name="website" type="string">
+      The website you sent.
+    </ResponseField>
+    <ResponseField name="product_brand" type="string">
+      Suggested product line.
+    </ResponseField>
+    <ResponseField name="audience" type="string">
+      Suggested one-sentence audience.
+    </ResponseField>
+    <ResponseField name="keywords" type="string[]">
+      Suggested keywords.
+    </ResponseField>
+    <ResponseField name="competitors" type="string[]">
+      Suggested competitor URLs, such as `https://example.org`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **400** `VALIDATION_ERROR`: the body is not valid JSON or fails validation. The message is `Invalid request` and `details` lists the invalid fields.
+- **400** `UNSAFE_URL`: a URL is not a public http or https address. This covers URLs with credentials, local or private hosts, hosts that do not resolve, and hosts that resolve to a non-public address. A website on a non-default port or a redirect to an invalid URL also returns `UNSAFE_URL`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `write:discovery` permission.
+- **502** `ANALYZE_UNAVAILABLE`: the website could not be read. Messages: `Website could not be analyzed.`, `Website redirected too many times.`, or `Website did not return HTML that can be analyzed.`
+
+```json Website not analyzable
+{
+  "success": false,
+  "error": {
+    "code": "ANALYZE_UNAVAILABLE",
+    "message": "Website did not return HTML that can be analyzed."
+  }
+}
+```
+
+<RequestExample>
+```bash cURL
+curl -X POST "https://api.affonso.io/v1/discovery/analyze" \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "website": "https://example.com"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": {
+    "website": "https://example.com",
+    "product_brand": "Example Mail",
+    "audience": "Email marketing for small online shops.",
+    "keywords": ["Email marketing for small shops", "Newsletter templates", "Automated campaigns"],
+    "competitors": ["https://example.org", "https://example.net"]
+  }
+}
+```
+</ResponseExample>

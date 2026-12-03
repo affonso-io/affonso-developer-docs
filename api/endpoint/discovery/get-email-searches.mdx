@@ -1,0 +1,66 @@
+---
+title: "Get email searches"
+api: "GET https://api.affonso.io/v1/discovery/email-searches"
+description: "Read how many Discovery email searches your team has left this month"
+---
+
+Returns your team's Discovery email searches for the current calendar month: the monthly allowance, how many were used, and how many are left. Requires the `read:discovery` permission.
+
+The allowance depends on your plan:
+
+| Plan | Email searches per month |
+|------|--------------------------|
+| Launch | 25 |
+| Growth | 100 |
+| Elite and Enterprise | 250 |
+| No active plan or Revenue Pass only | 0 |
+
+<Note>
+  The `included` value in the response is the allowance that applies to your team. Use it instead of the table when you need the exact number.
+</Note>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Email search usage for the current month.
+
+  <Expandable title="Data fields">
+    <ResponseField name="included" type="integer">
+      Monthly allowance for your plan.
+    </ResponseField>
+    <ResponseField name="used" type="integer">
+      Email searches used this month.
+    </ResponseField>
+    <ResponseField name="remaining" type="integer">
+      Email searches left this month. Never below `0`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/discovery/email-searches" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": {
+    "included": 100,
+    "used": 12,
+    "remaining": 88
+  }
+}
+```
+</ResponseExample>

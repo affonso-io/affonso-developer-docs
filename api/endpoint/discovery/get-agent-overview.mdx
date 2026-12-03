@@ -1,0 +1,204 @@
+---
+title: "Get agent overview"
+api: "GET https://api.affonso.io/v1/discovery/agents/{id}/overview"
+description: "Read the state, blockers, match counts, and recent runs of a Discovery Agent"
+---
+
+Returns the same overview the agent page in the dashboard shows: whether the agent is live or paused, what is blocking it, counts of delivered matches, and its last 8 runs. Read-only. Requires the `read:discovery` permission.
+
+<Info>
+  Counts include delivered matches only. Runs that found nothing only because the agent was waiting are not shown.
+</Info>
+
+## Blockers
+
+`primary_blocker` is the banner the dashboard shows, or `null` when nothing blocks the agent. When several apply, the first one in this list wins:
+
+| Code | Title | When |
+|------|-------|------|
+| `no_source` | No keyword or competitor to search | The agent has no keyword or competitor |
+| `paused` | Agent is paused | The agent is paused |
+| `last_run_failed` | Last run failed | The latest run failed. The message is the run error when there is one |
+| `waiting_for_yes` | A direction is waiting for a yes | A suggested direction waits for your decision. See [Decide on a direction](/api/endpoint/discovery/decide-direction) |
+| `no_searchable_direction` | No searchable direction left | The agent has used its current topics and competitors |
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  Agent ID.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Agent overview.
+
+  <Expandable title="Overview fields">
+    <ResponseField name="agent_id" type="string">
+      Agent ID.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Agent name.
+    </ResponseField>
+    <ResponseField name="state" type="string">
+      `live` or `paused`. `paused` when `paused_at` is set or `schedulable` is `false`.
+    </ResponseField>
+    <ResponseField name="paused_at" type="string | null">
+      ISO 8601 timestamp of the last pause.
+    </ResponseField>
+    <ResponseField name="schedulable" type="boolean">
+      Whether the agent can start new runs.
+    </ResponseField>
+    <ResponseField name="blockers" type="array">
+      Current blockers. Contains `primary_blocker` when there is one, otherwise empty.
+    </ResponseField>
+    <ResponseField name="primary_blocker" type="object | null">
+      The blocker shown as the dashboard banner.
+
+      <Expandable title="Blocker fields">
+        <ResponseField name="code" type="string">
+          `no_source`, `paused`, `last_run_failed`, `waiting_for_yes`, or `no_searchable_direction`.
+        </ResponseField>
+        <ResponseField name="title" type="string">
+          Short title.
+        </ResponseField>
+        <ResponseField name="message" type="string">
+          Explanation for the user.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="counts" type="object">
+      Counts of delivered matches.
+
+      <Expandable title="Count fields">
+        <ResponseField name="found" type="integer">
+          All delivered matches.
+        </ResponseField>
+        <ResponseField name="accepted" type="integer">
+          Matches you approved.
+        </ResponseField>
+        <ResponseField name="rejected" type="integer">
+          Matches you rejected.
+        </ResponseField>
+        <ResponseField name="undecided" type="integer">
+          Matches without a decision.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="recent_runs" type="array">
+      Up to 8 recent runs, newest first.
+
+      <Expandable title="Run fields">
+        <ResponseField name="id" type="string">
+          Run ID.
+        </ResponseField>
+        <ResponseField name="serp_run_id" type="string | null">
+          ID of the related search run, when there is one.
+        </ResponseField>
+        <ResponseField name="source_type" type="string | null">
+          `topic`, `competitor`, or `null` when the source is not known.
+        </ResponseField>
+        <ResponseField name="source_value" type="string | null">
+          The topic or competitor the run searched.
+        </ResponseField>
+        <ResponseField name="topic" type="string | null">
+          Topic the run searched.
+        </ResponseField>
+        <ResponseField name="competitor" type="string | null">
+          Competitor the run searched.
+        </ResponseField>
+        <ResponseField name="source_label" type="string">
+          Display label. `Search run` when the source is not known.
+        </ResponseField>
+        <ResponseField name="source_known" type="boolean">
+          Whether the source is known.
+        </ResponseField>
+        <ResponseField name="started_at" type="string">
+          ISO 8601 timestamp.
+        </ResponseField>
+        <ResponseField name="pages" type="integer">
+          Search result pages the run looked at.
+        </ResponseField>
+        <ResponseField name="matches" type="integer">
+          Delivered matches found by this run.
+        </ResponseField>
+        <ResponseField name="found_count" type="integer">
+          Legacy field. Always `0`.
+        </ResponseField>
+        <ResponseField name="status" type="string">
+          `pending`, `running`, `completed`, `empty`, or `failed`.
+        </ResponseField>
+        <ResponseField name="error" type="string | null">
+          Error message when the run failed.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **404** `NOT_FOUND`: no agent with this ID exists for your team, or the agent was deleted. An agent that belongs to another team also returns `404`. The message is `Discovery agent not found`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/overview" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": {
+    "agent_id": "cmn4agt0001xk92hf6d0abcd",
+    "name": "Newsletter partners",
+    "state": "live",
+    "paused_at": null,
+    "schedulable": true,
+    "blockers": [
+      {
+        "code": "waiting_for_yes",
+        "title": "A direction is waiting for a yes",
+        "message": "\"newsletter tools\" is waiting for a yes before the agent searches it."
+      }
+    ],
+    "primary_blocker": {
+      "code": "waiting_for_yes",
+      "title": "A direction is waiting for a yes",
+      "message": "\"newsletter tools\" is waiting for a yes before the agent searches it."
+    },
+    "counts": {
+      "found": 24,
+      "accepted": 6,
+      "rejected": 4,
+      "undecided": 14
+    },
+    "recent_runs": [
+      {
+        "id": "cmn4pip0001xk92hf6d0abcd",
+        "serp_run_id": "cmn4run0001xk92hf6d0abcd",
+        "source_type": "topic",
+        "source_value": "email marketing for small business",
+        "topic": "email marketing for small business",
+        "competitor": null,
+        "source_label": "email marketing for small business",
+        "source_known": true,
+        "started_at": "2026-11-03T06:00:00.000Z",
+        "pages": 58,
+        "matches": 5,
+        "found_count": 0,
+        "status": "completed",
+        "error": null
+      }
+    ]
+  }
+}
+```
+</ResponseExample>

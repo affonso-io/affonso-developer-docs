@@ -1,0 +1,143 @@
+---
+title: "List exclusion proposals"
+api: "GET https://api.affonso.io/v1/discovery/agents/{id}/exclusion-proposals"
+description: "List the exclusions a Discovery Agent proposes"
+---
+
+Returns the weekly exclusion proposals for a Discovery Agent: hosts, creators, or topics the agent proposes to leave out. Read-only. Does not accept or dismiss a proposal or start a search. Results are ordered by `proposed_at`, newest first. Requires the `read:discovery` permission.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  Agent ID.
+</ParamField>
+
+## Query Parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page number, starting at 1.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="20">
+  Number of results per page, from 1 to 100.
+</ParamField>
+
+<ParamField query="kind" type="string">
+  `host`, `creator`, or `topic`.
+</ParamField>
+
+<ParamField query="status" type="string">
+  `proposed`, `accepted`, or `dismissed`.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Exclusion proposals.
+
+  <Expandable title="Proposal fields">
+    <ResponseField name="id" type="string">
+      Proposal ID.
+    </ResponseField>
+    <ResponseField name="agent_id" type="string">
+      Agent the proposal belongs to.
+    </ResponseField>
+    <ResponseField name="kind" type="string">
+      What the proposal would exclude: `host`, `creator`, or `topic`.
+    </ResponseField>
+    <ResponseField name="value" type="string">
+      The host, creator, or topic to exclude.
+    </ResponseField>
+    <ResponseField name="reason" type="string">
+      Why the exclusion is proposed.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      `proposed`, `accepted`, or `dismissed`.
+    </ResponseField>
+    <ResponseField name="evidence" type="object | array | null">
+      Supporting data saved with the proposal. The shape is not fixed.
+    </ResponseField>
+    <ResponseField name="proposed_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination details for the current page.
+
+  <Expandable title="Pagination fields">
+    <ResponseField name="page" type="integer">
+      Current page number.
+    </ResponseField>
+    <ResponseField name="limit" type="integer">
+      Results per page.
+    </ResponseField>
+    <ResponseField name="total" type="integer">
+      Total number of matching results.
+    </ResponseField>
+    <ResponseField name="total_pages" type="integer">
+      Total number of pages.
+    </ResponseField>
+    <ResponseField name="has_next_page" type="boolean">
+      Whether a next page exists.
+    </ResponseField>
+    <ResponseField name="has_prev_page" type="boolean">
+      Whether a previous page exists.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **400** `VALIDATION_ERROR`: a query parameter is invalid. The message is `Invalid request` and `details` lists the invalid fields.
+- **404** `NOT_FOUND`: no agent with this ID exists, or the agent was deleted. The message is `Discovery agent not found`.
+- **403** `FORBIDDEN`: the agent belongs to another team. The message is `Discovery agent does not belong to your team`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/exclusion-proposals?status=proposed" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": [
+    {
+      "id": "cmn4exc0001xk92hf6d0abcd",
+      "agent_id": "cmn4agt0001xk92hf6d0abcd",
+      "kind": "host",
+      "value": "example.net",
+      "reason": "Several rejected matches came from this host.",
+      "status": "proposed",
+      "evidence": null,
+      "proposed_at": "2026-11-09T08:00:00.000Z",
+      "created_at": "2026-11-09T08:00:00.000Z",
+      "updated_at": "2026-11-09T08:00:00.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "total_pages": 1,
+    "has_next_page": false,
+    "has_prev_page": false
+  }
+}
+```
+</ResponseExample>

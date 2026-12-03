@@ -1,0 +1,142 @@
+---
+title: "List similar products"
+api: "GET https://api.affonso.io/v1/discovery/agents/{id}/similar-products"
+description: "List similar products linked to a Discovery Agent's directions"
+---
+
+Returns similar products linked to the agent's directions. Similar products come from a catalog shared across teams. Only products linked to this agent's `similar_product` directions, or to directions with origin `shared_similar_product`, are returned. The list is empty when the agent has no such direction. Read-only. Does not start a search. Results are ordered by `last_seen_at`, newest first. Requires the `read:discovery` permission.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  Agent ID.
+</ParamField>
+
+## Query Parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page number, starting at 1.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="20">
+  Number of results per page, from 1 to 100.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Similar products.
+
+  <Expandable title="Similar product fields">
+    <ResponseField name="id" type="string">
+      Similar product ID.
+    </ResponseField>
+    <ResponseField name="product_key" type="string">
+      Key of the product.
+    </ResponseField>
+    <ResponseField name="similar_key" type="string">
+      Key of the similar product.
+    </ResponseField>
+    <ResponseField name="product_label" type="string">
+      Display name of the product.
+    </ResponseField>
+    <ResponseField name="similar_label" type="string">
+      Display name of the similar product.
+    </ResponseField>
+    <ResponseField name="source_kind" type="string">
+      Where the link between the two products was found.
+    </ResponseField>
+    <ResponseField name="evidence" type="object | array | null">
+      Supporting data for the link. The shape is not fixed.
+    </ResponseField>
+    <ResponseField name="topics" type="string[]">
+      Topics linked to the pair, sorted alphabetically.
+    </ResponseField>
+    <ResponseField name="first_seen_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="last_seen_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination details for the current page.
+
+  <Expandable title="Pagination fields">
+    <ResponseField name="page" type="integer">
+      Current page number.
+    </ResponseField>
+    <ResponseField name="limit" type="integer">
+      Results per page.
+    </ResponseField>
+    <ResponseField name="total" type="integer">
+      Total number of matching results.
+    </ResponseField>
+    <ResponseField name="total_pages" type="integer">
+      Total number of pages.
+    </ResponseField>
+    <ResponseField name="has_next_page" type="boolean">
+      Whether a next page exists.
+    </ResponseField>
+    <ResponseField name="has_prev_page" type="boolean">
+      Whether a previous page exists.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **400** `VALIDATION_ERROR`: a query parameter is invalid. The message is `Invalid request` and `details` lists the invalid fields.
+- **404** `NOT_FOUND`: no agent with this ID exists for your team, or the agent was deleted. An agent that belongs to another team also returns `404`. The message is `Discovery agent not found`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/similar-products" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": [
+    {
+      "id": "cmn4sim0001xk92hf6d0abcd",
+      "product_key": "example.org",
+      "similar_key": "example.net",
+      "product_label": "Example Org Mail",
+      "similar_label": "Example Net Newsletters",
+      "source_kind": "serp",
+      "evidence": null,
+      "topics": ["newsletter tools"],
+      "first_seen_at": "2026-11-04T06:00:00.000Z",
+      "last_seen_at": "2026-11-09T06:00:00.000Z",
+      "created_at": "2026-11-04T06:00:00.000Z",
+      "updated_at": "2026-11-09T06:00:00.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "total_pages": 1,
+    "has_next_page": false,
+    "has_prev_page": false
+  }
+}
+```
+</ResponseExample>

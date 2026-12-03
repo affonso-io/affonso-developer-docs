@@ -1,0 +1,89 @@
+---
+title: "Get exclusion proposal"
+api: "GET https://api.affonso.io/v1/discovery/exclusion-proposals/{id}"
+description: "Retrieve one Discovery exclusion proposal"
+---
+
+Returns one weekly exclusion proposal. Read-only. Does not accept or dismiss it. Requires the `read:discovery` permission.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  Proposal ID from [List exclusion proposals](/api/endpoint/discovery/list-exclusion-proposals).
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The exclusion proposal.
+
+  <Expandable title="Proposal fields">
+    <ResponseField name="id" type="string">
+      Proposal ID.
+    </ResponseField>
+    <ResponseField name="agent_id" type="string">
+      Agent the proposal belongs to.
+    </ResponseField>
+    <ResponseField name="kind" type="string">
+      What the proposal would exclude: `host`, `creator`, or `topic`.
+    </ResponseField>
+    <ResponseField name="value" type="string">
+      The host, creator, or topic to exclude.
+    </ResponseField>
+    <ResponseField name="reason" type="string">
+      Why the exclusion is proposed.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      `proposed`, `accepted`, or `dismissed`.
+    </ResponseField>
+    <ResponseField name="evidence" type="object | array | null">
+      Supporting data saved with the proposal. The shape is not fixed.
+    </ResponseField>
+    <ResponseField name="proposed_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **404** `NOT_FOUND`: no proposal with this ID exists. The message is `Discovery exclusion proposal not found`.
+- **403** `FORBIDDEN`: the proposal belongs to another team. The message is `Discovery exclusion proposal does not belong to your team`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/discovery/exclusion-proposals/cmn4exc0001xk92hf6d0abcd" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": {
+    "id": "cmn4exc0001xk92hf6d0abcd",
+    "agent_id": "cmn4agt0001xk92hf6d0abcd",
+    "kind": "host",
+    "value": "example.net",
+    "reason": "Several rejected matches came from this host.",
+    "status": "proposed",
+    "evidence": null,
+    "proposed_at": "2026-11-09T08:00:00.000Z",
+    "created_at": "2026-11-09T08:00:00.000Z",
+    "updated_at": "2026-11-09T08:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

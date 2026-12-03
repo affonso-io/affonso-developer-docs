@@ -1,0 +1,102 @@
+---
+title: "Get domain profile"
+api: "GET https://api.affonso.io/v1/discovery/domains/{domain}"
+description: "Read the saved public profile of a root domain"
+---
+
+Returns the saved public profile of a root domain, such as its site type, language, and niche. Profiles are shared across teams and contain only public facts. This endpoint reads what is already saved. It never crawls the site or refreshes the profile. Requires the `read:discovery` permission.
+
+## Path Parameters
+
+<ParamField path="domain" type="string" required>
+  Root domain, for example `example.com` or `example.co.uk`. Send the registrable domain only, without a scheme, path, or subdomain. The value is trimmed and lowercased.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The domain profile.
+
+  <Expandable title="Data fields">
+    <ResponseField name="domain" type="string">
+      The root domain.
+    </ResponseField>
+    <ResponseField name="site_type" type="string">
+      `blog`, `publisher`, `directory`, `software`, `agency`, `forum`, `shop`, `course`, `other`, or `unknown`.
+    </ResponseField>
+    <ResponseField name="language" type="string | null">
+      Main language of the site.
+    </ResponseField>
+    <ResponseField name="niche" type="string | null">
+      Topic area of the site.
+    </ResponseField>
+    <ResponseField name="own_product" type="boolean | null">
+      Whether the site sells its own product.
+    </ResponseField>
+    <ResponseField name="directory" type="boolean | null">
+      Whether the site is a directory.
+    </ResponseField>
+    <ResponseField name="domain_strength" type="number | null">
+      Domain strength score. Never negative.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      `ready` when the profile is complete, `unavailable` when the site could not be profiled.
+    </ResponseField>
+    <ResponseField name="checked_at" type="string">
+      ISO 8601 timestamp of the last check.
+    </ResponseField>
+    <ResponseField name="expires_at" type="string">
+      ISO 8601 timestamp after which the profile is considered stale.
+    </ResponseField>
+    <ResponseField name="stale" type="boolean">
+      `true` when `expires_at` has passed. A stale profile is still returned.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **404** `NOT_FOUND`: no saved profile exists for this domain. A subdomain, a URL, or a value that is not a registrable domain also returns `404`. The message is `Domain profile not found`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+```json Not found
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Domain profile not found"
+  }
+}
+```
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/discovery/domains/example.com" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": {
+    "domain": "example.com",
+    "site_type": "blog",
+    "language": "en",
+    "niche": "email marketing",
+    "own_product": false,
+    "directory": false,
+    "domain_strength": 41,
+    "status": "ready",
+    "checked_at": "2026-11-01T12:00:00.000Z",
+    "expires_at": "2026-12-01T12:00:00.000Z",
+    "stale": false
+  }
+}
+```
+</ResponseExample>

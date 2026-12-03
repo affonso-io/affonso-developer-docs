@@ -1,0 +1,81 @@
+---
+title: "Get hard-list item"
+api: "GET https://api.affonso.io/v1/discovery/hard-list/{id}"
+description: "Retrieve one blocked domain or creator"
+---
+
+Returns one blocked domain or creator. Read-only. Requires the `read:discovery` permission.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  Hard-list item ID from [List hard list](/api/endpoint/discovery/list-hard-list).
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The hard-list item.
+
+  <Expandable title="Hard-list fields">
+    <ResponseField name="id" type="string">
+      Hard-list item ID.
+    </ResponseField>
+    <ResponseField name="agent_id" type="string">
+      Agent the block applies to.
+    </ResponseField>
+    <ResponseField name="subject_kind" type="string">
+      `domain` or `creator`.
+    </ResponseField>
+    <ResponseField name="subject_key" type="string">
+      The blocked domain or creator.
+    </ResponseField>
+    <ResponseField name="match_id" type="string | null">
+      Match whose rejection added the item.
+    </ResponseField>
+    <ResponseField name="reason" type="string | null">
+      Short reason saved with the rejection.
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **404** `NOT_FOUND`: no hard-list item with this ID exists. The message is `Discovery hard-list item not found`.
+- **403** `FORBIDDEN`: the item belongs to another team. The message is `Discovery hard-list item does not belong to your team`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/discovery/hard-list/cmn4hrd0001xk92hf6d0abcd" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": {
+    "id": "cmn4hrd0001xk92hf6d0abcd",
+    "agent_id": "cmn4agt0001xk92hf6d0abcd",
+    "subject_kind": "domain",
+    "subject_key": "example.net",
+    "match_id": "cmn4mat0002xk92hf6d0abcd",
+    "reason": "Irrelevant to the brief",
+    "created_at": "2026-11-04T10:00:00.000Z",
+    "updated_at": "2026-11-04T10:00:00.000Z"
+  }
+}
+```
+</ResponseExample>
