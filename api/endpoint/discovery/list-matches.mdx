@@ -1,0 +1,159 @@
+---
+title: "List matches"
+api: "GET https://api.affonso.io/v1/discovery/agents/{id}/matches"
+description: "List the prospects a Discovery Agent delivered"
+---
+
+Returns the prospects (matches) a Discovery Agent delivered, newest first. Only delivered matches are visible. Requires the `read:discovery` permission.
+
+Filter by review decision or by the same buckets the dashboard feed uses:
+
+| Bucket | Matches |
+|--------|---------|
+| `new` | Not reviewed yet, with status `discovered`, `qualified`, or `awaiting_approval` |
+| `approved` | Approved, with status `approved`, `contact_enriching`, `outreach_ready`, or `contact_not_found` |
+| `rejected` | Rejected |
+| `contacted` | Status `contacted` |
+| `won` | Status `won` |
+
+When you send both `review_decision` and `bucket`, `review_decision` decides the review filter and the bucket still limits the status.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  Agent ID.
+</ParamField>
+
+## Query Parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page number, starting at 1.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="20">
+  Number of results per page, from 1 to 100.
+</ParamField>
+
+<ParamField query="review_decision" type="string">
+  Filter by review decision: `none` (not reviewed), `accepted`, or `rejected`.
+</ParamField>
+
+<ParamField query="bucket" type="string">
+  Filter by feed bucket: `new`, `approved`, `rejected`, `contacted`, or `won`.
+</ParamField>
+
+<ParamField query="delivery_state" type="string">
+  Deprecated. Accepts `pending_email`, `delivered`, or `all`, but every value returns delivered matches only.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Delivered matches.
+
+  <Expandable title="Match fields">
+    <ResponseField name="id" type="string">
+      Match ID. Use it with [Get a match](/api/endpoint/discovery/get-match) and [Review a match](/api/endpoint/discovery/review-match).
+    </ResponseField>
+    <ResponseField name="prospect_domain" type="string">
+      Domain of the prospect.
+    </ResponseField>
+    <ResponseField name="prospect_name" type="string | null">
+      Name of the prospect, when known.
+    </ResponseField>
+    <ResponseField name="fit_score" type="number | null">
+      How well the prospect fits the agent brief.
+    </ResponseField>
+    <ResponseField name="review_decision" type="string | null">
+      `accepted`, `rejected`, or `null` when not reviewed.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Workflow status: `discovered`, `qualified`, `awaiting_approval`, `approved`, `contact_enriching`, `outreach_ready`, `contacted`, `won`, `rejected`, `discarded`, or `contact_not_found`.
+    </ResponseField>
+    <ResponseField name="contact_status" type="string | null">
+      Contact lookup state: `enriching`, `ready` (an email address was found), `not_found`, or `null` when no lookup applies, for example before approval or after a rejection.
+    </ResponseField>
+    <ResponseField name="delivery_state" type="string">
+      Always `delivered`.
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination details for the current page.
+
+  <Expandable title="Pagination fields">
+    <ResponseField name="page" type="integer">
+      Current page number.
+    </ResponseField>
+    <ResponseField name="limit" type="integer">
+      Results per page.
+    </ResponseField>
+    <ResponseField name="total" type="integer">
+      Total number of matching results.
+    </ResponseField>
+    <ResponseField name="total_pages" type="integer">
+      Total number of pages.
+    </ResponseField>
+    <ResponseField name="has_next_page" type="boolean">
+      Whether a next page exists.
+    </ResponseField>
+    <ResponseField name="has_prev_page" type="boolean">
+      Whether a previous page exists.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **400** `VALIDATION_ERROR`: a query parameter is invalid. The message is `Invalid request` and `details` lists the invalid fields.
+- **404** `NOT_FOUND`: no agent with this ID exists for your team, or the agent was deleted. An agent that belongs to another team also returns `404`. The message is `Discovery agent not found`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+<RequestExample>
+```bash cURL New matches
+curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/matches?bucket=new&limit=20" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+
+```bash cURL Approved
+curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/matches?review_decision=accepted" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": [
+    {
+      "id": "cmn4mat0001xk92hf6d0abcd",
+      "prospect_domain": "example.net",
+      "prospect_name": "Example Net Reviews",
+      "fit_score": 12.5,
+      "review_decision": null,
+      "status": "qualified",
+      "contact_status": null,
+      "delivery_state": "delivered",
+      "created_at": "2026-11-03T07:00:00.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "total_pages": 1,
+    "has_next_page": false,
+    "has_prev_page": false
+  }
+}
+```
+</ResponseExample>

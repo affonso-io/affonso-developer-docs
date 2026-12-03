@@ -1,0 +1,261 @@
+---
+title: "Create an agent"
+api: "POST https://api.affonso.io/v1/discovery/agents"
+description: "Create a Discovery Agent from a manual brief"
+---
+
+Creates a Discovery Agent from a manual brief and requests its first search step. The agent then starts searching on its own. Requires the `write:discovery` permission and a plan that includes the Discovery Agent.
+
+Supply the product website, `product_brand`, `audience`, and at least one keyword or competitor URL. Missing brief fields are not filled in for you.
+
+<Info>
+  Lookalike URLs do not count and are not accepted here. Add them after create with [Update lookalikes](/api/endpoint/discovery/update-lookalikes). `auto_approve` is not accepted on create. Set it with [Update an agent](/api/endpoint/discovery/update-agent).
+</Info>
+
+The body is strict. Unknown fields are rejected. For the full flow from setup to review, see [How the Discovery Agent works](/api/endpoint/discovery/get-setup-defaults#how-the-discovery-agent-works).
+
+## Body Parameters
+
+<ParamField body="website" type="string" required>
+  Public product website, for example `https://example.com`. Must be a valid `http` or `https` URL that resolves to a public address.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Display name, 1 to 160 characters. Defaults to `Discovery agent`.
+</ParamField>
+
+<ParamField body="product_brand" type="string" required>
+  Product or brand the agent finds partners for, 1 to 200 characters.
+</ParamField>
+
+<ParamField body="audience" type="string" required>
+  One-sentence description of the customers the product serves, 1 to 500 characters.
+</ParamField>
+
+<ParamField body="language" type="string" default="en">
+  Search language as a two-letter ISO 639-1 code. Stored in lowercase.
+</ParamField>
+
+<ParamField body="channel" type="string" default="websites">
+  Where the agent searches. Only `websites` is accepted.
+</ParamField>
+
+<ParamField body="exclude_groups" type="string[]" default="[]">
+  Website categories to leave out of results. Up to 5 of `directories`, `marketplaces`, `social_networks`, `news`, `review_sites`.
+</ParamField>
+
+<ParamField body="keywords" type="string[]" default="[]">
+  Topics to search for, up to 25. Each keyword is 1 to 200 characters. Duplicates are removed without regard to case. Send at least one keyword or one competitor.
+</ParamField>
+
+<ParamField body="competitors" type="string[]" default="[]">
+  Competitor website URLs, up to 25. Each must be a public `http` or `https` URL. Duplicates are removed. Send at least one keyword or one competitor.
+</ParamField>
+
+## Response
+
+Returns `201 Created` with the new agent. `latest_run` is `null` in this response.
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The new Discovery Agent.
+
+  <Expandable title="Agent fields">
+    <ResponseField name="id" type="string">
+      Agent ID.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Display name. Defaults to `Discovery agent` when no name was given on create.
+    </ResponseField>
+    <ResponseField name="website" type="string | null">
+      Product website from the agent brief.
+    </ResponseField>
+    <ResponseField name="product_brand" type="string | null">
+      Product or brand the agent finds partners for.
+    </ResponseField>
+    <ResponseField name="audience" type="string | null">
+      One-sentence description of the customers the product serves.
+    </ResponseField>
+    <ResponseField name="language" type="string | null">
+      Search language as a lowercase ISO 639-1 code, for example `en`.
+    </ResponseField>
+    <ResponseField name="channel" type="string | null">
+      Where the agent searches. Currently always `websites`.
+    </ResponseField>
+    <ResponseField name="exclude_groups" type="string[]">
+      Website categories the agent leaves out of results: `directories`, `marketplaces`, `social_networks`, `news`, `review_sites`.
+    </ResponseField>
+    <ResponseField name="keywords" type="string[]">
+      Topic sources the agent searches for.
+    </ResponseField>
+    <ResponseField name="competitors" type="string[]">
+      Competitor website URLs the agent uses as search sources.
+    </ResponseField>
+    <ResponseField name="lookalikes" type="string[]">
+      Lookalike page URLs. Managed with [Update lookalikes](/api/endpoint/discovery/update-lookalikes).
+    </ResponseField>
+    <ResponseField name="sources" type="array">
+      Every saved source, oldest first.
+
+      <Expandable title="Source fields">
+        <ResponseField name="id" type="string">
+          Source ID.
+        </ResponseField>
+        <ResponseField name="type" type="string">
+          `topic`, `competitor`, or `lookalike`.
+        </ResponseField>
+        <ResponseField name="value" type="string">
+          The keyword for a topic. The hostname without `www.` for a competitor. The URL for a lookalike.
+        </ResponseField>
+        <ResponseField name="website" type="string | null">
+          Full URL for competitor and lookalike sources. `null` for topics.
+        </ResponseField>
+        <ResponseField name="created_at" type="string">
+          ISO 8601 timestamp.
+        </ResponseField>
+        <ResponseField name="updated_at" type="string">
+          ISO 8601 timestamp.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="can_start" type="boolean">
+      `true` when the agent has at least one keyword or competitor. Lookalikes do not count.
+    </ResponseField>
+    <ResponseField name="auto_approve" type="boolean">
+      When `true`, newly delivered prospects are approved automatically and queued for contact enrichment.
+    </ResponseField>
+    <ResponseField name="schedulable" type="boolean">
+      `false` while the agent is paused or deleted.
+    </ResponseField>
+    <ResponseField name="paused_at" type="string | null">
+      ISO 8601 timestamp of the last pause. `null` while the agent is live.
+    </ResponseField>
+    <ResponseField name="archived_at" type="string | null">
+      ISO 8601 timestamp of deletion. `null` unless the agent was deleted.
+    </ResponseField>
+    <ResponseField name="latest_run" type="object | null">
+      Most recent search run, or `null` when the agent has no run yet.
+
+      <Expandable title="Latest run fields">
+        <ResponseField name="id" type="string">
+          Run ID.
+        </ResponseField>
+        <ResponseField name="status" type="string">
+          `pending`, `running`, `completed`, `empty`, or `failed`.
+        </ResponseField>
+        <ResponseField name="started_at" type="string">
+          ISO 8601 timestamp.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **400** `VALIDATION_ERROR`: the body is not valid JSON or fails validation. The message is `Invalid request` and `details` lists each invalid field. A missing `product_brand` or `audience` returns `["Required"]` for that field. When both `keywords` and `competitors` are missing or empty, both fields return `["Provide at least one keyword or competitor"]`. Only the fields you left out or sent invalid appear in `details`, so a request that has keywords but no `audience` lists only `audience`.
+- **400** `UNSAFE_URL`: a URL is not a public http or https address. This covers URLs with credentials, local or private hosts, hosts that do not resolve, and hosts that resolve to a non-public address.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `write:discovery` permission.
+- **403** `FORBIDDEN`: your team does not have a plan that includes the Discovery Agent. The message is `Discovery Agent needs an active plan`.
+
+A request with only `website` returns:
+
+```json Website only
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request",
+    "details": {
+      "product_brand": ["Required"],
+      "audience": ["Required"],
+      "keywords": ["Provide at least one keyword or competitor"],
+      "competitors": ["Provide at least one keyword or competitor"]
+    }
+  }
+}
+```
+
+```json No active plan
+{
+  "success": false,
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "Discovery Agent needs an active plan"
+  }
+}
+```
+
+<RequestExample>
+```bash cURL
+curl -X POST "https://api.affonso.io/v1/discovery/agents" \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Newsletter partners",
+    "website": "https://example.com",
+    "product_brand": "Example Mail, email marketing for small shops",
+    "audience": "Owners of small online shops who send a weekly newsletter.",
+    "language": "en",
+    "exclude_groups": ["directories", "marketplaces"],
+    "keywords": ["email marketing for small business"],
+    "competitors": ["https://example.org"]
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201 Created
+{
+  "success": true,
+  "data": {
+    "id": "cmn4agt0001xk92hf6d0abcd",
+    "name": "Newsletter partners",
+    "website": "https://example.com",
+    "product_brand": "Example Mail, email marketing for small shops",
+    "audience": "Owners of small online shops who send a weekly newsletter.",
+    "language": "en",
+    "channel": "websites",
+    "exclude_groups": ["directories", "marketplaces"],
+    "keywords": ["email marketing for small business"],
+    "competitors": ["https://example.org"],
+    "lookalikes": [],
+    "sources": [
+      {
+        "id": "cmn4src0001xk92hf6d0abcd",
+        "type": "topic",
+        "value": "email marketing for small business",
+        "website": null,
+        "created_at": "2026-11-02T09:00:00.000Z",
+        "updated_at": "2026-11-02T09:00:00.000Z"
+      },
+      {
+        "id": "cmn4src0002xk92hf6d0abcd",
+        "type": "competitor",
+        "value": "example.org",
+        "website": "https://example.org",
+        "created_at": "2026-11-02T09:00:00.000Z",
+        "updated_at": "2026-11-02T09:00:00.000Z"
+      }
+    ],
+    "can_start": true,
+    "auto_approve": false,
+    "schedulable": true,
+    "paused_at": null,
+    "archived_at": null,
+    "latest_run": null,
+    "created_at": "2026-11-02T09:00:00.000Z",
+    "updated_at": "2026-11-02T09:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

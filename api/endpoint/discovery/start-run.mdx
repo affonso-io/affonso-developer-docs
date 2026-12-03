@@ -1,0 +1,141 @@
+---
+title: "Start a run"
+api: "POST https://api.affonso.io/v1/discovery/agents/{id}/runs"
+description: "Ask a Discovery Agent to search now"
+---
+
+Asks a Discovery Agent to search now. The agent decides what to search. New prospects appear as delivered matches in [List matches](/api/endpoint/discovery/list-matches). Requires the `write:discovery` permission and a plan that includes the Discovery Agent.
+
+The agent must be live and have at least one keyword or one competitor. Lookalikes do not count.
+
+<Info>
+  The response status tells you whether a new step started:
+
+  - `201 Created`: a new search step started. `data` describes it.
+  - `202 Accepted`: nothing new started right now, for example because a step is already running. `data` describes the running step. When no step is running, `data` is a placeholder with status `pending`, zero counts, and `id` set to the agent ID.
+</Info>
+
+`data.id` is the search run ID when the step already has one. Otherwise it is the ID of the step itself, which does not appear in [List runs](/api/endpoint/discovery/list-runs).
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  Agent ID.
+</ParamField>
+
+## Body Parameters
+
+The body is optional.
+
+<ParamField body="depth" type="integer" default="10">
+  Accepted for backwards compatibility and ignored. If sent, it must be an integer from 1 to 100. The agent picks its own search depth.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The search step.
+
+  <Expandable title="Run fields">
+    <ResponseField name="id" type="string">
+      Run ID.
+    </ResponseField>
+    <ResponseField name="agent_id" type="string">
+      Agent that owns the run.
+    </ResponseField>
+    <ResponseField name="kind" type="string">
+      `serp` or `lookalike`.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      `pending`, `running`, `completed`, `empty`, or `failed`.
+    </ResponseField>
+    <ResponseField name="depth" type="integer">
+      Search depth recorded on the run.
+    </ResponseField>
+    <ResponseField name="started_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="finished_at" type="string | null">
+      ISO 8601 timestamp, or `null` while the run is not finished.
+    </ResponseField>
+    <ResponseField name="error" type="string | null">
+      Error message when the run failed, otherwise `null`.
+    </ResponseField>
+    <ResponseField name="queries_planned" type="integer">
+      Search queries planned for the run.
+    </ResponseField>
+    <ResponseField name="queries_fetched" type="integer">
+      Search queries fetched.
+    </ResponseField>
+    <ResponseField name="queries_empty" type="integer">
+      Fetched queries that returned no results.
+    </ResponseField>
+    <ResponseField name="results_seen" type="integer">
+      Search results the run looked at.
+    </ResponseField>
+    <ResponseField name="candidates_created" type="integer">
+      New candidates the run created.
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **400** `VALIDATION_ERROR`: the body is not valid JSON or fails validation. The message is `Invalid request` and `details` lists the invalid fields.
+- **400** `VALIDATION_ERROR`: the agent has no keyword or competitor. The message is `A Discovery agent needs at least one keyword or one competitor before a run can start. Lookalikes do not count.`
+- **404** `NOT_FOUND`: no agent with this ID exists for your team, or the agent was deleted. An agent that belongs to another team also returns `404`. The message is `Discovery agent not found`.
+- **409** `CONFLICT`: the agent is paused. The message is `Agent is paused`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `write:discovery` permission.
+- **403** `FORBIDDEN`: your team does not have a plan that includes the Discovery Agent. The message is `Discovery Agent needs an active plan`.
+
+```json Agent paused
+{
+  "success": false,
+  "error": {
+    "code": "CONFLICT",
+    "message": "Agent is paused"
+  }
+}
+```
+
+<RequestExample>
+```bash cURL
+curl -X POST "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/runs" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201 Created
+{
+  "success": true,
+  "data": {
+    "id": "cmn4run0002xk92hf6d0abcd",
+    "agent_id": "cmn4agt0001xk92hf6d0abcd",
+    "kind": "serp",
+    "status": "running",
+    "depth": 10,
+    "started_at": "2026-11-08T09:30:00.000Z",
+    "finished_at": null,
+    "error": null,
+    "queries_planned": 6,
+    "queries_fetched": 0,
+    "queries_empty": 0,
+    "results_seen": 0,
+    "candidates_created": 0,
+    "created_at": "2026-11-08T09:30:00.000Z",
+    "updated_at": "2026-11-08T09:30:00.000Z"
+  }
+}
+```
+</ResponseExample>

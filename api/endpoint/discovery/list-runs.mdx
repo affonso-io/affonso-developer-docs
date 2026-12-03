@@ -1,0 +1,154 @@
+---
+title: "List runs"
+api: "GET https://api.affonso.io/v1/discovery/agents/{id}/runs"
+description: "List the search runs of a Discovery Agent"
+---
+
+Returns the search runs of a Discovery Agent, newest first. Runs that found nothing only because the agent was waiting are not included. Requires the `read:discovery` permission.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  Agent ID.
+</ParamField>
+
+## Query Parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page number, starting at 1.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="20">
+  Number of results per page, from 1 to 100.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Search runs.
+
+  <Expandable title="Run fields">
+    <ResponseField name="id" type="string">
+      Run ID.
+    </ResponseField>
+    <ResponseField name="agent_id" type="string">
+      Agent that owns the run.
+    </ResponseField>
+    <ResponseField name="kind" type="string">
+      `serp` or `lookalike`.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      `pending`, `running`, `completed`, `empty`, or `failed`.
+    </ResponseField>
+    <ResponseField name="depth" type="integer">
+      Search depth recorded on the run.
+    </ResponseField>
+    <ResponseField name="started_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="finished_at" type="string | null">
+      ISO 8601 timestamp, or `null` while the run is not finished.
+    </ResponseField>
+    <ResponseField name="error" type="string | null">
+      Error message when the run failed, otherwise `null`.
+    </ResponseField>
+    <ResponseField name="queries_planned" type="integer">
+      Search queries planned for the run.
+    </ResponseField>
+    <ResponseField name="queries_fetched" type="integer">
+      Search queries fetched.
+    </ResponseField>
+    <ResponseField name="queries_empty" type="integer">
+      Fetched queries that returned no results.
+    </ResponseField>
+    <ResponseField name="results_seen" type="integer">
+      Search results the run looked at.
+    </ResponseField>
+    <ResponseField name="candidates_created" type="integer">
+      New candidates the run created.
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination details for the current page.
+
+  <Expandable title="Pagination fields">
+    <ResponseField name="page" type="integer">
+      Current page number.
+    </ResponseField>
+    <ResponseField name="limit" type="integer">
+      Results per page.
+    </ResponseField>
+    <ResponseField name="total" type="integer">
+      Total number of matching results.
+    </ResponseField>
+    <ResponseField name="total_pages" type="integer">
+      Total number of pages.
+    </ResponseField>
+    <ResponseField name="has_next_page" type="boolean">
+      Whether a next page exists.
+    </ResponseField>
+    <ResponseField name="has_prev_page" type="boolean">
+      Whether a previous page exists.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **400** `VALIDATION_ERROR`: a query parameter is invalid. The message is `Invalid request` and `details` lists the invalid fields.
+- **404** `NOT_FOUND`: no agent with this ID exists for your team, or the agent was deleted. An agent that belongs to another team also returns `404`. The message is `Discovery agent not found`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/runs?page=1&limit=20" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": [
+    {
+      "id": "cmn4run0001xk92hf6d0abcd",
+      "agent_id": "cmn4agt0001xk92hf6d0abcd",
+      "kind": "serp",
+      "status": "completed",
+      "depth": 10,
+      "started_at": "2026-11-03T06:00:00.000Z",
+      "finished_at": "2026-11-03T06:04:12.000Z",
+      "error": null,
+      "queries_planned": 6,
+      "queries_fetched": 6,
+      "queries_empty": 1,
+      "results_seen": 58,
+      "candidates_created": 14,
+      "created_at": "2026-11-03T06:00:00.000Z",
+      "updated_at": "2026-11-03T06:04:12.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "total_pages": 1,
+    "has_next_page": false,
+    "has_prev_page": false
+  }
+}
+```
+</ResponseExample>

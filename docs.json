@@ -125,6 +125,67 @@
                 "pages": ["api/endpoint/billing/list-invoices"]
               },
               {
+                "group": "Discovery Agent",
+                "pages": [
+                  {
+                    "group": "Setup",
+                    "pages": [
+                      "api/endpoint/discovery/get-setup-defaults",
+                      "api/endpoint/discovery/get-email-searches",
+                      "api/endpoint/discovery/get-domain-profile"
+                    ]
+                  },
+                  {
+                    "group": "Agents",
+                    "pages": [
+                      "api/endpoint/discovery/create-agent",
+                      "api/endpoint/discovery/list-agents",
+                      "api/endpoint/discovery/get-agent",
+                      "api/endpoint/discovery/update-agent",
+                      "api/endpoint/discovery/delete-agent",
+                      "api/endpoint/discovery/pause-agent",
+                      "api/endpoint/discovery/resume-agent",
+                      "api/endpoint/discovery/get-agent-overview",
+                      "api/endpoint/discovery/get-lookalikes",
+                      "api/endpoint/discovery/update-lookalikes"
+                    ]
+                  },
+                  {
+                    "group": "Runs",
+                    "pages": [
+                      "api/endpoint/discovery/start-run",
+                      "api/endpoint/discovery/list-runs",
+                      "api/endpoint/discovery/list-search-cursors"
+                    ]
+                  },
+                  {
+                    "group": "Matches",
+                    "pages": [
+                      "api/endpoint/discovery/list-matches",
+                      "api/endpoint/discovery/get-match",
+                      "api/endpoint/discovery/review-match"
+                    ]
+                  },
+                  {
+                    "group": "Directions",
+                    "pages": [
+                      "api/endpoint/discovery/list-directions",
+                      "api/endpoint/discovery/decide-direction",
+                      "api/endpoint/discovery/list-similar-products"
+                    ]
+                  },
+                  {
+                    "group": "Hard List and Exclusions",
+                    "pages": [
+                      "api/endpoint/discovery/list-hard-list",
+                      "api/endpoint/discovery/get-hard-list-item",
+                      "api/endpoint/discovery/list-exclusion-proposals",
+                      "api/endpoint/discovery/get-exclusion-proposal"
+                    ]
+                  }
+                ]
+              },
+              {
                 "group": "Coupons",
                 "pages": [
                   "api/endpoint/coupons/list",
@@ -327,6 +388,7 @@
               "mcp/tools/billing",
               "mcp/tools/finder",
               "mcp/tools/creatives",
+              "mcp/tools/discovery",
               "mcp/tools/email-notifications",
               "mcp/tools/campaigns"
             ]

@@ -1,0 +1,57 @@
+---
+title: "Get lookalikes"
+api: "GET https://api.affonso.io/v1/discovery/agents/{id}/lookalikes"
+description: "Read the lookalike page URLs of a Discovery Agent"
+---
+
+Returns the lookalike page URLs saved on a Discovery Agent. Lookalikes are example pages that look like the partners you want. They are separate from competitor URLs and do not count as a search source. Requires the `read:discovery` permission.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  Agent ID.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Lookalike URLs.
+
+  <Expandable title="Data fields">
+    <ResponseField name="agent_id" type="string">
+      Agent ID.
+    </ResponseField>
+    <ResponseField name="lookalikes" type="string[]">
+      Saved lookalike page URLs, oldest first.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **404** `NOT_FOUND`: no agent with this ID exists, or the agent was deleted. The message is `Discovery agent not found`.
+- **403** `FORBIDDEN`: the agent belongs to another team. The message is `Discovery agent does not belong to your team`.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/lookalikes" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": {
+    "agent_id": "cmn4agt0001xk92hf6d0abcd",
+    "lookalikes": ["https://example.net/best-newsletter-tools"]
+  }
+}
+```
+</ResponseExample>

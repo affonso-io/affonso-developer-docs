@@ -1,0 +1,221 @@
+---
+title: "List agents"
+api: "GET https://api.affonso.io/v1/discovery/agents"
+description: "List your team's Discovery Agents"
+---
+
+Returns your team's Discovery Agents, newest first. Deleted agents are not included. Requires the `read:discovery` permission.
+
+## Query Parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page number, starting at 1.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="50">
+  Number of results per page, from 1 to 200.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  `true` when the request succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Discovery Agents. Each item has the same fields as [Get an agent](/api/endpoint/discovery/get-agent).
+
+  <Expandable title="Agent fields">
+    <ResponseField name="id" type="string">
+      Agent ID.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Display name. Defaults to `Discovery agent` when no name was given on create.
+    </ResponseField>
+    <ResponseField name="website" type="string | null">
+      Product website from the agent brief.
+    </ResponseField>
+    <ResponseField name="product_brand" type="string | null">
+      Product or brand the agent finds partners for.
+    </ResponseField>
+    <ResponseField name="audience" type="string | null">
+      One-sentence description of the customers the product serves.
+    </ResponseField>
+    <ResponseField name="language" type="string | null">
+      Search language as a lowercase ISO 639-1 code, for example `en`.
+    </ResponseField>
+    <ResponseField name="channel" type="string | null">
+      Where the agent searches. Currently always `websites`.
+    </ResponseField>
+    <ResponseField name="exclude_groups" type="string[]">
+      Website categories the agent leaves out of results: `directories`, `marketplaces`, `social_networks`, `news`, `review_sites`.
+    </ResponseField>
+    <ResponseField name="keywords" type="string[]">
+      Topic sources the agent searches for.
+    </ResponseField>
+    <ResponseField name="competitors" type="string[]">
+      Competitor website URLs the agent uses as search sources.
+    </ResponseField>
+    <ResponseField name="lookalikes" type="string[]">
+      Lookalike page URLs. Managed with [Update lookalikes](/api/endpoint/discovery/update-lookalikes).
+    </ResponseField>
+    <ResponseField name="sources" type="array">
+      Every saved source, oldest first.
+
+      <Expandable title="Source fields">
+        <ResponseField name="id" type="string">
+          Source ID.
+        </ResponseField>
+        <ResponseField name="type" type="string">
+          `topic`, `competitor`, or `lookalike`.
+        </ResponseField>
+        <ResponseField name="value" type="string">
+          The keyword for a topic. The hostname without `www.` for a competitor. The URL for a lookalike.
+        </ResponseField>
+        <ResponseField name="website" type="string | null">
+          Full URL for competitor and lookalike sources. `null` for topics.
+        </ResponseField>
+        <ResponseField name="created_at" type="string">
+          ISO 8601 timestamp.
+        </ResponseField>
+        <ResponseField name="updated_at" type="string">
+          ISO 8601 timestamp.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="can_start" type="boolean">
+      `true` when the agent has at least one keyword or competitor. Lookalikes do not count.
+    </ResponseField>
+    <ResponseField name="auto_approve" type="boolean">
+      When `true`, newly delivered prospects are approved automatically and queued for contact enrichment.
+    </ResponseField>
+    <ResponseField name="schedulable" type="boolean">
+      `false` while the agent is paused or deleted.
+    </ResponseField>
+    <ResponseField name="paused_at" type="string | null">
+      ISO 8601 timestamp of the last pause. `null` while the agent is live.
+    </ResponseField>
+    <ResponseField name="archived_at" type="string | null">
+      ISO 8601 timestamp of deletion. `null` unless the agent was deleted.
+    </ResponseField>
+    <ResponseField name="latest_run" type="object | null">
+      Most recent search run, or `null` when the agent has no run yet.
+
+      <Expandable title="Latest run fields">
+        <ResponseField name="id" type="string">
+          Run ID.
+        </ResponseField>
+        <ResponseField name="status" type="string">
+          `pending`, `running`, `completed`, `empty`, or `failed`.
+        </ResponseField>
+        <ResponseField name="started_at" type="string">
+          ISO 8601 timestamp.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination details for the current page.
+
+  <Expandable title="Pagination fields">
+    <ResponseField name="page" type="integer">
+      Current page number.
+    </ResponseField>
+    <ResponseField name="limit" type="integer">
+      Results per page.
+    </ResponseField>
+    <ResponseField name="total" type="integer">
+      Total number of matching results.
+    </ResponseField>
+    <ResponseField name="total_pages" type="integer">
+      Total number of pages.
+    </ResponseField>
+    <ResponseField name="has_next_page" type="boolean">
+      Whether a next page exists.
+    </ResponseField>
+    <ResponseField name="has_prev_page" type="boolean">
+      Whether a previous page exists.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Errors
+
+- **400** `VALIDATION_ERROR`: a query parameter is invalid. The message is `Invalid request` and `details` lists the invalid fields.
+- **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
+
+<RequestExample>
+```bash cURL
+curl "https://api.affonso.io/v1/discovery/agents?page=1&limit=50" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": [
+    {
+      "id": "cmn4agt0001xk92hf6d0abcd",
+      "name": "Newsletter partners",
+      "website": "https://example.com",
+      "product_brand": "Example Mail, email marketing for small shops",
+      "audience": "Owners of small online shops who send a weekly newsletter.",
+      "language": "en",
+      "channel": "websites",
+      "exclude_groups": ["directories", "marketplaces"],
+      "keywords": ["email marketing for small business"],
+      "competitors": ["https://example.org"],
+      "lookalikes": [],
+      "sources": [
+        {
+          "id": "cmn4src0001xk92hf6d0abcd",
+          "type": "topic",
+          "value": "email marketing for small business",
+          "website": null,
+          "created_at": "2026-11-02T09:00:00.000Z",
+          "updated_at": "2026-11-02T09:00:00.000Z"
+        },
+        {
+          "id": "cmn4src0002xk92hf6d0abcd",
+          "type": "competitor",
+          "value": "example.org",
+          "website": "https://example.org",
+          "created_at": "2026-11-02T09:00:00.000Z",
+          "updated_at": "2026-11-02T09:00:00.000Z"
+        }
+      ],
+      "can_start": true,
+      "auto_approve": false,
+      "schedulable": true,
+      "paused_at": null,
+      "archived_at": null,
+      "latest_run": {
+        "id": "cmn4run0001xk92hf6d0abcd",
+        "status": "completed",
+        "started_at": "2026-11-03T06:00:00.000Z"
+      },
+      "created_at": "2026-11-02T09:00:00.000Z",
+      "updated_at": "2026-11-02T09:15:00.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 50,
+    "total": 1,
+    "total_pages": 1,
+    "has_next_page": false,
+    "has_prev_page": false
+  }
+}
+```
+</ResponseExample>
