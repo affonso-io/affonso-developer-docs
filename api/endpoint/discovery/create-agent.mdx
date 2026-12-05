@@ -166,6 +166,7 @@ Returns `201 Created` with the new agent. `latest_run` is `null` in this respons
 - **400** `UNSAFE_URL`: a URL is not a public http or https address. This covers URLs with credentials, local or private hosts, hosts that do not resolve, and hosts that resolve to a non-public address.
 - **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `write:discovery` permission.
 - **403** `FORBIDDEN`: your team does not have a plan that includes the Discovery Agent. The message is `Discovery Agent needs an active plan`.
+- **403** `AGENT_LIMIT_REACHED`: your team has no free agent slot. Every agent that is not deleted counts, including paused agents and agents waiting for a plan. The number of slots depends on your plan plus any extra Discovery Agent slots your team has. The message is `Discovery agent limit reached`.
 
 A request with only `website` returns:
 
@@ -255,6 +256,16 @@ curl -X POST "https://api.affonso.io/v1/discovery/agents" \
     "latest_run": null,
     "created_at": "2026-11-02T09:00:00.000Z",
     "updated_at": "2026-11-02T09:00:00.000Z"
+  }
+}
+```
+
+```json 403 Agent limit reached
+{
+  "success": false,
+  "error": {
+    "code": "AGENT_LIMIT_REACHED",
+    "message": "Discovery agent limit reached"
   }
 }
 ```
