@@ -84,6 +84,13 @@
                 ]
               },
               {
+                "group": "Billing",
+                "pages": [
+                  "api/endpoint/billing/get-invoice-emails",
+                  "api/endpoint/billing/update-invoice-emails"
+                ]
+              },
+              {
                 "group": "Fraud Events",
                 "pages": [
                   "api/endpoint/fraud-events/list",
@@ -383,6 +390,7 @@
             "pages": [
               "mcp/tools/affiliates",
               "mcp/tools/fraud-events",
+              "mcp/tools/invoice-email-settings",
               "mcp/tools/referrals",
               "mcp/tools/commissions",
               "mcp/tools/payouts",
