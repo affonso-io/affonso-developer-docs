@@ -75,7 +75,7 @@ When you send both `review_decision` and `bucket`, `review_decision` decides the
       Workflow status: `discovered`, `qualified`, `awaiting_approval`, `approved`, `contact_enriching`, `outreach_ready`, `contacted`, `won`, `rejected`, `discarded`, or `contact_not_found`.
     </ResponseField>
     <ResponseField name="contact_status" type="string | null">
-      Contact lookup state: `enriching`, `ready` (an email address was found), `not_found`, or `null` when no lookup applies, for example before approval or after a rejection.
+      Contact lookup state: `pending`, `enriching`, `ready`, `not_found`, or `null`. `pending` means no search result yet: the status is `approved` and the contact email search has not started, or the status is `outreach_ready`, `contacted`, or `won` without a search result. `enriching` means the status is `contact_enriching`. `ready` means an email address was found and the status is `outreach_ready`, `contacted`, or `won`. `not_found` means the status is `contact_not_found`, or a finished search found no email address. `null` covers every other status, for example before approval or after a rejection.
     </ResponseField>
     <ResponseField name="delivery_state" type="string">
       Always `delivered`.
