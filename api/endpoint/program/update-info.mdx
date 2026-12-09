@@ -4,7 +4,7 @@ api: "PATCH https://api.affonso.io/v1/program"
 description: "Update your affiliate program name, description, and other settings"
 ---
 
-Update your affiliate program's basic information. All fields are optional — only include the fields you want to change.
+Update your affiliate program's basic information. All fields are optional — only include the fields you want to change. `PUT /v1/program` works the same way as `PATCH /v1/program`.
 
 ## Body Parameters
 
@@ -17,7 +17,11 @@ Update your affiliate program's basic information. All fields are optional — o
 </ParamField>
 
 <ParamField body="description" type="string | null">
-  Program description. Set to `null` to clear.
+  Program description as plain text or Markdown. New or changed descriptions can be up to 3,000 characters. Longer values return a `400` error. Set to `null` to clear.
+
+  Supported Markdown: headings (H1 to H3), bulleted and numbered lists, bold, italic, and HTTP(S) links. HTML is displayed as text, and other link schemes are not turned into links.
+
+  If you resend the existing description unchanged, its text and format stay the same, even when it is longer than 3,000 characters.
 </ParamField>
 
 <ParamField body="website_url" type="string">
