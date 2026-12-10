@@ -125,6 +125,7 @@ No request body is needed.
 - **404** `NOT_FOUND`: no agent with this ID exists for your team, or the agent was deleted. An agent that belongs to another team also returns `404`. The message is `Discovery agent not found`.
 - **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `write:discovery` permission.
 - **403** `FORBIDDEN`: your team does not have a plan that includes the Discovery Agent. The message is `Discovery Agent needs an active plan`.
+- **403** `AGENT_LIMIT_REACHED`: resuming a paused agent needs a free slot, and agents with `schedulable` set to `true` already fill your team's slots. Paused agents do not count here. The number of slots depends on your plan plus any extra Discovery Agent slots your team has. The message is `Discovery agent limit reached`.
 
 <RequestExample>
 ```bash cURL
@@ -179,6 +180,16 @@ curl -X POST "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abc
     },
     "created_at": "2026-11-02T09:00:00.000Z",
     "updated_at": "2026-11-07T09:00:00.000Z"
+  }
+}
+```
+
+```json 403 Agent limit reached
+{
+  "success": false,
+  "error": {
+    "code": "AGENT_LIMIT_REACHED",
+    "message": "Discovery agent limit reached"
   }
 }
 ```

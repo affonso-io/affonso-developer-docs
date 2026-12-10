@@ -67,6 +67,18 @@ Show the new matches for my Discovery Agent and approve the ones with the highes
 
 Errors are returned as tool errors with the same message as the matching REST error, for example `Discovery agent not found` or `Discovery Agent needs an active plan`. A connection without the required scope gets a tool error naming the missing scope. Invalid arguments return a validation error.
 
+When your team has no free agent slot, `affonso_create_discovery_agent` and `affonso_resume_discovery_agent` return a tool error with code `AGENT_LIMIT_REACHED`. Create counts every agent that is not deleted, including paused agents. Resume counts only agents with `schedulable` set to `true`. The tool result has `isError` set to `true`, and `structuredContent` holds:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "AGENT_LIMIT_REACHED",
+    "message": "Discovery agent limit reached"
+  }
+}
+```
+
 ---
 
 ## affonso_get_discovery_setup_defaults
@@ -111,7 +123,7 @@ Reads the saved public profile of a root domain. Does not crawl, refresh, or buy
 
 ## affonso_create_discovery_agent
 
-Creates a Discovery Agent from a manual brief and requests its first search step. `website`, `product_brand`, `audience`, and at least one keyword or competitor URL are required. Lookalikes are not accepted here. Needs an active plan. Same as [Create an agent](/api/endpoint/discovery/create-agent).
+Creates a Discovery Agent from a manual brief and requests its first search step. `website`, `product_brand`, `audience`, and at least one keyword or competitor URL are required. Lookalikes are not accepted here. Needs an active plan and a free agent slot. Paused agents count toward the limit. At capacity, it returns an `AGENT_LIMIT_REACHED` tool error. Same as [Create an agent](/api/endpoint/discovery/create-agent).
 
 Invalid or missing fields return a tool error whose JSON has the same `VALIDATION_ERROR` body and `details` as the REST endpoint. For example, a call with only `website` lists `product_brand` and `audience` as `Required` and both `keywords` and `competitors` as `Provide at least one keyword or competitor`. The MCP request itself still succeeds over HTTP, and the error is in the tool result.
 
@@ -287,7 +299,7 @@ Pauses an agent so no new runs start. A run in progress is left alone. Pausing a
 
 ## affonso_resume_discovery_agent
 
-Turns a paused agent live again. Resuming again returns the current agent. Needs an active plan. Same as [Resume an agent](/api/endpoint/discovery/resume-agent).
+Turns a paused agent live again. Resuming again returns the current agent. Needs an active plan. Resuming a paused agent returns an `AGENT_LIMIT_REACHED` tool error when agents with `schedulable` set to `true` already fill your team's slots. Same as [Resume an agent](/api/endpoint/discovery/resume-agent).
 
 ### Parameters
 
@@ -463,7 +475,7 @@ Lists delivered prospects, newest first. Each item has `id`, `prospect_domain`, 
 
 ## affonso_get_discovery_match
 
-Gets one delivered match with `status`, `review_decision`, review timestamps, `fit_score`, and `contact_status` (`enriching`, `ready`, `not_found`, or `null`). Same as [Get a match](/api/endpoint/discovery/get-match).
+Gets one delivered match with `status`, `review_decision`, review timestamps, `fit_score`, and `contact_status` (`pending`, `enriching`, `ready`, `not_found`, or `null`). `pending` means no contact search result yet. Same as [Get a match](/api/endpoint/discovery/get-match).
 
 ### Parameters
 
