@@ -204,7 +204,7 @@
                 ]
               },
               {
-                "group": "Affiliate Finder",
+                "group": "Affiliate Finder (discontinued)",
                 "pages": [
                   "api/endpoint/finder/start-search",
                   "api/endpoint/finder/list-searches",

@@ -1,63 +1,33 @@
 ---
-title: "Delete Finder Shortlist Item"
+title: "Delete Finder Shortlist Item (discontinued)"
 api: "DELETE https://api.affonso.io/v1/finder/shortlist/{id}"
-description: "Permanently delete a saved Finder opportunity"
+description: "This Affiliate Finder endpoint is discontinued and returns 410"
 ---
 
-## Path Parameters
+<Warning>
+The Affiliate Finder is discontinued. Every request to this endpoint returns HTTP `410` with the error code `AFFILIATE_FINDER_DISCONTINUED`. Use the Discovery Agent instead.
+</Warning>
 
-<ParamField path="id" type="string" required>
-  Shortlist item ID
-</ParamField>
+## Use the Discovery Agent instead
+
+Use the Discovery Agent endpoints listed below instead.
+
+- [`POST /v1/discovery/agents`](/api/endpoint/discovery/create-agent) creates an agent.
+- [`POST /v1/discovery/agents/{id}/runs`](/api/endpoint/discovery/start-run) starts a run.
+- [`GET /v1/discovery/agents/{id}/matches`](/api/endpoint/discovery/list-matches) reads prospects.
 
 ## Response
 
-The response confirms the deletion.
-
-<ResponseField name="success" type="boolean">
-  Always `true` for successful responses
-</ResponseField>
-
-<ResponseField name="data" type="object">
-  Deletion result.
-
-<Expandable title="Data Object Properties">
-<ResponseField name="id" type="string">
-  ID of the deleted shortlist item
-</ResponseField>
-
-<ResponseField name="deleted" type="boolean">
-  Always `true` when the item was deleted
-</ResponseField>
-</Expandable>
-</ResponseField>
-
-<RequestExample>
-```bash cURL
-curl -X DELETE "https://api.affonso.io/v1/finder/shortlist/cmk2q1wau0003sb01lpvka003" \
-  -H "Authorization: Bearer sk_live_your_api_key"
-```
-</RequestExample>
+The API key and its scope are still checked first. A request without an API key returns `401`, and a key without the required Finder scope returns `403`. Every other request returns `410`. The request body is not read, so any body, including an invalid one, also returns `410`. Nothing is started or changed.
 
 <ResponseExample>
-```json Response
+```json 410 Discontinued
 {
-  "success": true,
-  "data": {
-    "id": "cmk2q1wau0003sb01lpvka003",
-    "deleted": true
+  "success": false,
+  "error": {
+    "code": "AFFILIATE_FINDER_DISCONTINUED",
+    "message": "The Affiliate Finder is no longer available. Use the Discovery Agent instead: POST /v1/discovery/agents to create an agent, POST /v1/discovery/agents/{id}/runs to start a run, GET /v1/discovery/agents/{id}/matches to read prospects. Docs: https://api.affonso.io/docs"
   }
 }
 ```
 </ResponseExample>
-
-## Errors
-
-| Status | Code | Description |
-|--------|------|-------------|
-| `404` | `NOT_FOUND` | Finder shortlist item not found |
-
-## Notes
-
-- Requires the `delete:finder` permission.
-- This permanently deletes the shortlist item.
