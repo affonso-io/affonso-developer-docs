@@ -1,0 +1,32 @@
+---
+title: 'Update invoice email settings'
+api: 'PUT https://api.affonso.io/v1/billing/invoice-emails'
+description: 'Replace invoice email settings for your team'
+---
+
+Updates the invoice email settings for the team that owns the API key. Requires `billing:write`. A key without this scope receives HTTP 403.
+
+<ParamField body="enabled" type="boolean" required>
+  Set to `true` to email future paid invoices to the listed recipients.
+</ParamField>
+
+<ParamField body="recipients" type="string[]" required>
+  Up to five valid email addresses. Affonso trims whitespace, lowercases addresses and removes duplicates. Send an empty array to clear the list.
+</ParamField>
+
+The response contains the saved settings. Invalid input returns HTTP 400 and leaves the settings unchanged. The update applies to future paid invoices.
+
+<RequestExample>
+```bash cURL
+curl -X PUT https://api.affonso.io/v1/billing/invoice-emails \
+  -H "Authorization: Bearer $AFFONSO_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{"enabled":true,"recipients":["Finance@Example.com","finance@example.com"]}'
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{"enabled":true,"recipients":["finance@example.com"]}
+```
+</ResponseExample>
