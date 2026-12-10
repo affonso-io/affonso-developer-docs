@@ -89,31 +89,6 @@ For testing against a local Affonso API instance:
 }
 ```
 
-## Multiple Environments
-
-You can configure multiple Affonso environments:
-
-```json claude_desktop_config.json
-{
-  "mcpServers": {
-    "affonso-prod": {
-      "url": "https://api.affonso.io/mcp",
-      "headers": {
-        "Authorization": "Bearer sk_live_production_key"
-      },
-      "transport": "streamable-http"
-    },
-    "affonso-staging": {
-      "url": "https://staging-api.affonso.io/mcp",
-      "headers": {
-        "Authorization": "Bearer sk_live_staging_key"
-      },
-      "transport": "streamable-http"
-    }
-  }
-}
-```
-
 ## Troubleshooting
 
 <AccordionGroup>
