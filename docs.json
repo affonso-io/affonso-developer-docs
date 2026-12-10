@@ -391,6 +391,7 @@
               "mcp/tools/creatives",
               "mcp/tools/discovery",
               "mcp/tools/email-notifications",
+              "mcp/tools/program",
               "mcp/tools/campaigns"
             ]
           }

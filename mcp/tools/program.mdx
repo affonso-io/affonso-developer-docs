@@ -1,0 +1,104 @@
+---
+title: 'Program Tools'
+description: 'MCP tools for reading and updating your program description'
+---
+
+## Overview
+
+The program tools read and replace your team's program description. They use the same logic as the REST [Get Program Info](/api/endpoint/program/get-info) and [Update Program Info](/api/endpoint/program/update-info) endpoints. Both tools support `response_format` (`markdown` or `json`).
+
+<Info>
+The program description accepts plain text or Markdown with headings (H1 to H3), bulleted and numbered lists, bold, italic, and HTTP(S) links. HTML is displayed as text, and other link schemes are not turned into links. New or changed descriptions can be up to 3,000 characters.
+</Info>
+
+## Available Tools
+
+| Tool | Description | Permission |
+|------|-------------|------------|
+| `affonso_get_program_description` | Read your team's program description | `read:program` |
+| `affonso_update_program_description` | Replace your team's program description | `write:program` |
+
+---
+
+## affonso_get_program_description
+
+Read your team's program description as source text. Uses the same data as `GET /v1/program`, which also returns the other program settings.
+
+### Parameters
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`
+</ParamField>
+
+### Example Prompts
+
+```
+Show my program description
+What does my affiliate program description say?
+```
+
+### Response
+
+<CodeGroup>
+```markdown Markdown Format
+## Why join Acme
+
+Promote **Acme** and earn recurring commissions.
+
+- 30% recurring commission
+- 60-day cookie
+```
+
+```json JSON Format
+{
+  "data": {
+    "description": "## Why join Acme\n\nPromote **Acme** and earn recurring commissions.\n\n- 30% recurring commission\n- 60-day cookie"
+  }
+}
+```
+</CodeGroup>
+
+<Note>
+When no description is set, the JSON format returns `description: null` and the Markdown format returns an empty string.
+</Note>
+
+---
+
+## affonso_update_program_description
+
+Replace your team's program description. Same as sending `description` to `PATCH /v1/program` or `PUT /v1/program`. Send plain text, Markdown, or `null` to clear the description.
+
+### Parameters
+
+<ParamField body="description" type="string | null" required>
+  New program description as plain text or Markdown. Maximum 3,000 characters for new or changed descriptions. Pass `null` to clear it.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`
+</ParamField>
+
+<Note>
+If you resend the existing description unchanged, its text and format stay the same, even when it is longer than 3,000 characters.
+</Note>
+
+### Example Prompts
+
+```
+Update my program description with a heading and a bulleted list of benefits
+Clear my program description
+```
+
+### Response
+
+Returns the saved description as source text. Same structure as `affonso_get_program_description`.
+
+---
+
+## Error Handling
+
+| Error | Cause | Solution |
+|-------|-------|----------|
+| `Program description must be 3,000 characters or fewer.` | The new description is longer than 3,000 characters | Shorten the description |
+| `No affiliate program found for this team` | Your team has no affiliate program yet | Set up your program in the Affonso dashboard first |
+| `PERMISSION_DENIED` | Missing required scope | Reading needs `read:program`. Updating needs `write:program`. |
