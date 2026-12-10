@@ -11,12 +11,15 @@ Filter by review decision or by the same buckets the dashboard feed uses:
 | Bucket | Matches |
 |--------|---------|
 | `new` | Not reviewed yet, with status `discovered`, `qualified`, or `awaiting_approval` |
+| `shortlisted` | Status `shortlisted` |
 | `approved` | Approved, with status `approved`, `contact_enriching`, `outreach_ready`, or `contact_not_found` |
 | `rejected` | Rejected |
 | `contacted` | Status `contacted` |
 | `won` | Status `won` |
 
 When you send both `review_decision` and `bucket`, `review_decision` decides the review filter and the bucket still limits the status.
+
+Shortlisted matches have no review decision yet. They are not part of the `new` bucket, but `review_decision=none` includes them.
 
 ## Path Parameters
 
@@ -39,7 +42,11 @@ When you send both `review_decision` and `bucket`, `review_decision` decides the
 </ParamField>
 
 <ParamField query="bucket" type="string">
-  Filter by feed bucket: `new`, `approved`, `rejected`, `contacted`, or `won`.
+  Filter by feed bucket: `new`, `shortlisted`, `approved`, `rejected`, `contacted`, or `won`.
+</ParamField>
+
+<ParamField query="status" type="string">
+  Alias for `bucket=shortlisted`. The only accepted value is `shortlisted`. If you send both `status` and `bucket`, they must agree.
 </ParamField>
 
 <ParamField query="delivery_state" type="string">
@@ -62,17 +69,32 @@ When you send both `review_decision` and `bucket`, `review_decision` decides the
     <ResponseField name="prospect_domain" type="string">
       Domain of the prospect.
     </ResponseField>
-    <ResponseField name="prospect_name" type="string | null">
-      Name of the prospect, when known.
-    </ResponseField>
     <ResponseField name="fit_score" type="number | null">
       How well the prospect fits the agent brief.
+    </ResponseField>
+    <ResponseField name="why_it_fits" type="string | null">
+      Short explanation of why the prospect fits the agent brief. `null` when no explanation is stored.
+    </ResponseField>
+    <ResponseField name="source_page_url" type="string | null">
+      URL of the page behind the match. `null` when no page is stored.
+    </ResponseField>
+    <ResponseField name="prospect_name" type="string | null">
+      Name stored with the match, or the name from the prospect profile when the match has none. `null` when neither is known.
+    </ResponseField>
+    <ResponseField name="site_focus" type="string | null">
+      How closely the focus of the website relates to the agent brief: `core`, `adjacent`, or `off_topic`. `null` when unknown.
+    </ResponseField>
+    <ResponseField name="site_focus_quote" type="string | null">
+      Quote from the website that supports `site_focus`. `null` when unknown.
+    </ResponseField>
+    <ResponseField name="score_version" type="string | null">
+      Opaque version string of the match model used for this match. Values can change over time. Do not parse it or rely on specific values. `null` when no version is stored.
     </ResponseField>
     <ResponseField name="review_decision" type="string | null">
       `accepted`, `rejected`, or `null` when not reviewed.
     </ResponseField>
     <ResponseField name="status" type="string">
-      Workflow status: `discovered`, `qualified`, `awaiting_approval`, `approved`, `contact_enriching`, `outreach_ready`, `contacted`, `won`, `rejected`, `discarded`, or `contact_not_found`.
+      Workflow status: `discovered`, `qualified`, `awaiting_approval`, `shortlisted`, `approved`, `contact_enriching`, `outreach_ready`, `contacted`, `won`, `rejected`, `discarded`, or `contact_not_found`.
     </ResponseField>
     <ResponseField name="contact_status" type="string | null">
       Contact lookup state: `pending`, `enriching`, `ready`, `not_found`, or `null`. `pending` means no search result yet: the status is `approved` and the contact email search has not started, or the status is `outreach_ready`, `contacted`, or `won` without a search result. `enriching` means the status is `contact_enriching`. `ready` means an email address was found and the status is `outreach_ready`, `contacted`, or `won`. `not_found` means the status is `contact_not_found`, or a finished search found no email address. `null` covers every other status, for example before approval or after a rejection.
@@ -114,12 +136,33 @@ When you send both `review_decision` and `bucket`, `review_decision` decides the
 ## Errors
 
 - **400** `VALIDATION_ERROR`: a query parameter is invalid. The message is `Invalid request` and `details` lists the invalid fields.
+- **400** `VALIDATION_ERROR`: `status` and `bucket` are both set and do not agree, for example `bucket=won&status=shortlisted`. The message is `status and bucket must agree`.
 - **404** `NOT_FOUND`: no agent with this ID exists for your team, or the agent was deleted. An agent that belongs to another team also returns `404`. The message is `Discovery agent not found`.
 - **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `read:discovery` permission.
 
+```json Status and bucket disagree
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "status and bucket must agree"
+  }
+}
+```
+
 <RequestExample>
+```bash cURL All matches
+curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/matches" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+
 ```bash cURL New matches
 curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/matches?bucket=new&limit=20" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+
+```bash cURL Shortlisted
+curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/matches?bucket=shortlisted" \
   -H "Authorization: Bearer sk_live_your_api_key"
 ```
 
@@ -137,19 +180,40 @@ curl "https://api.affonso.io/v1/discovery/agents/cmn4agt0001xk92hf6d0abcd/matche
     {
       "id": "cmn4mat0001xk92hf6d0abcd",
       "prospect_domain": "example.net",
-      "prospect_name": "Example Net Reviews",
       "fit_score": 12.5,
+      "why_it_fits": "Publishes hands-on reviews of email marketing tools for small shops.",
+      "source_page_url": "https://example.net/best-email-marketing-tools",
+      "prospect_name": "Example Net Reviews",
+      "site_focus": "core",
+      "site_focus_quote": "Independent reviews of email marketing software for small shops.",
+      "score_version": "discovery-match.v3",
+      "review_decision": null,
+      "status": "shortlisted",
+      "contact_status": null,
+      "delivery_state": "delivered",
+      "created_at": "2026-11-03T07:00:00.000Z"
+    },
+    {
+      "id": "cmn4mat0002xk92hf6d0abcd",
+      "prospect_domain": "example.org",
+      "fit_score": 11.2,
+      "why_it_fits": null,
+      "source_page_url": null,
+      "prospect_name": "Example Org Blog",
+      "site_focus": null,
+      "site_focus_quote": null,
+      "score_version": null,
       "review_decision": null,
       "status": "qualified",
       "contact_status": null,
       "delivery_state": "delivered",
-      "created_at": "2026-11-03T07:00:00.000Z"
+      "created_at": "2026-11-02T07:00:00.000Z"
     }
   ],
   "pagination": {
     "page": 1,
     "limit": 20,
-    "total": 1,
+    "total": 2,
     "total_pages": 1,
     "has_next_page": false,
     "has_prev_page": false
