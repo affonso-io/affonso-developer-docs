@@ -40,8 +40,8 @@ List tools use `limit` (1 to 100, default 20) and `offset` (default 0), not `pag
 | `affonso_list_discovery_agent_runs` | List search runs | `read:discovery` |
 | `affonso_list_discovery_search_cursors` | See how far each search query has been read | `read:discovery` |
 | `affonso_list_discovery_agent_matches` | List delivered prospects | `read:discovery` |
-| `affonso_get_discovery_match` | Get one match with its review decision and contact status | `read:discovery` |
-| `affonso_review_discovery_match` | Approve, reject, mark contacted, or mark won | `write:discovery` |
+| `affonso_get_discovery_match` | Get one match with its explanation, review decision, and contact status | `read:discovery` |
+| `affonso_review_discovery_match` | Shortlist, unshortlist, approve, reject, mark contacted, or mark won | `write:discovery` |
 | `affonso_list_discovery_agent_directions` | List topics, competitors, and similar products to search | `read:discovery` |
 | `affonso_decide_discovery_direction` | Accept or reject a suggested direction | `write:discovery` |
 | `affonso_list_discovery_similar_products` | List similar products linked to the agent's directions | `read:discovery` |
@@ -55,12 +55,13 @@ List tools use `limit` (1 to 100, default 20) and `offset` (default 0), not `pag
 1. **Create** the agent with `affonso_create_discovery_agent` from a manual brief: website, product, audience, and at least one keyword or competitor URL. It requests its first search step on its own.
 2. **Start a run** with `affonso_start_discovery_agent_run` when you want it to search now. Check progress with `affonso_get_discovery_agent_overview`.
 3. **List matches** with `affonso_list_discovery_agent_matches`, for example with `bucket` set to `new`.
-4. **Review** each match with `affonso_review_discovery_match`. Approve to start the contact email search, or reject. There is no separate tool to start an email search for one prospect. Check how many email searches are left with `affonso_get_discovery_email_searches`.
+4. **Review** each match with `affonso_review_discovery_match`. Shortlist a match to decide later, approve to start the contact email search, or reject. Only approve starts an email search. There is no separate tool to start an email search for one prospect. Check how many email searches are left with `affonso_get_discovery_email_searches`.
 
 ```
 Create a Discovery Agent for https://example.com that finds blogs about email marketing for small shops
 Start a run for my Discovery Agent and show me the overview
 Show the new matches for my Discovery Agent and approve the ones with the highest fit score
+Shortlist this match and show me why it fits
 ```
 
 ## Errors
@@ -439,7 +440,7 @@ Shows how far each search query has been read (`fetched_up_to_rank`). Read-only.
 
 ## affonso_list_discovery_agent_matches
 
-Lists delivered prospects, newest first. Each item has `id`, `prospect_domain`, `prospect_name`, `fit_score`, `review_decision`, `status`, `contact_status`, `delivery_state`, and `created_at`. A `null` review decision means not reviewed. Same as [List matches](/api/endpoint/discovery/list-matches).
+Lists delivered prospects, newest first. Each item has `id`, `prospect_domain`, `prospect_name`, `fit_score`, `review_decision`, `status`, `contact_status`, `delivery_state`, and `created_at`, plus the explanation fields `why_it_fits`, `source_page_url`, `site_focus`, `site_focus_quote`, and `score_version`. `prospect_name` and the explanation fields can be `null`. A `null` review decision means not reviewed. Same as [List matches](/api/endpoint/discovery/list-matches).
 
 ### Parameters
 
@@ -452,7 +453,11 @@ Lists delivered prospects, newest first. Each item has `id`, `prospect_domain`, 
 </ParamField>
 
 <ParamField body="bucket" type="string">
-  `new`, `approved`, `rejected`, `contacted`, or `won`.
+  `new`, `shortlisted`, `approved`, `rejected`, `contacted`, or `won`.
+</ParamField>
+
+<ParamField body="status" type="string">
+  Alias for `bucket` set to `shortlisted`. Only `shortlisted` is accepted. If you send both `status` and `bucket`, they must agree. Otherwise the tool returns the error `status and bucket must agree`.
 </ParamField>
 
 <ParamField body="delivery_state" type="string" default="delivered">
@@ -475,7 +480,7 @@ Lists delivered prospects, newest first. Each item has `id`, `prospect_domain`, 
 
 ## affonso_get_discovery_match
 
-Gets one delivered match with `status`, `review_decision`, review timestamps, `fit_score`, and `contact_status` (`pending`, `enriching`, `ready`, `not_found`, or `null`). `pending` means no contact search result yet. Same as [Get a match](/api/endpoint/discovery/get-match).
+Gets one delivered match with `status`, `review_decision`, review timestamps, `fit_score`, and `contact_status` (`pending`, `enriching`, `ready`, `not_found`, or `null`). `pending` means no contact search result yet. Also returns `prospect_name` and the explanation fields `why_it_fits`, `source_page_url`, `site_focus`, `site_focus_quote`, and `score_version`, each `null` when unknown. Same as [Get a match](/api/endpoint/discovery/get-match).
 
 ### Parameters
 
@@ -491,7 +496,7 @@ Gets one delivered match with `status`, `review_decision`, review timestamps, `f
 
 ## affonso_review_discovery_match
 
-Approves, rejects, marks contacted, or marks won on one match. Approve starts the contact email search once, the same as in the dashboard. Sending the same action again succeeds. An action that is not allowed in the current status returns an error. Same as [Review a match](/api/endpoint/discovery/review-match), which lists the allowed transitions.
+Shortlists, unshortlists, approves, rejects, marks contacted, or marks won on one match. Shortlist works on a `qualified` or `awaiting_approval` match. Unshortlist returns a `shortlisted` match to `awaiting_approval`. Both only change the workflow status: they do not set a review decision, start an email search, or use credits. Only approve starts the contact email search, once, the same as in the dashboard. You can repeat approve, reject, mark contacted, and mark won while the match is in an allowed status. Repeating shortlist or unshortlist returns an error. An action that is not allowed in the current status returns an error. Same as [Review a match](/api/endpoint/discovery/review-match), which lists the allowed transitions. Returns the updated match with the same fields as `affonso_get_discovery_match`.
 
 ### Parameters
 
@@ -500,7 +505,7 @@ Approves, rejects, marks contacted, or marks won on one match. Approve starts th
 </ParamField>
 
 <ParamField body="action" type="string">
-  `approve`, `reject`, `mark_contacted`, or `mark_won`.
+  `shortlist`, `unshortlist`, `approve`, `reject`, `mark_contacted`, or `mark_won`.
 </ParamField>
 
 <ParamField body="review_decision" type="string">
