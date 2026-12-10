@@ -1,21 +1,25 @@
 ---
 title: "Review a match"
 api: "PATCH https://api.affonso.io/v1/discovery/matches/{id}"
-description: "Approve, reject, or record outreach progress on a Discovery match"
+description: "Shortlist, approve, reject, or record outreach progress on a Discovery match"
 ---
 
-Approves or rejects a delivered match, or records outreach progress. Requires the `write:discovery` permission.
+Shortlists, approves, or rejects a delivered match, or records outreach progress. Requires the `write:discovery` permission.
 
 | Action | Effect | Allowed when |
 |--------|--------|--------------|
-| `approve` | Sets `review_decision` to `accepted` and starts the contact email search once. Status becomes `contact_enriching`, or `outreach_ready` or `contact_not_found` when a search already finished | Status is not `contacted`, `won`, or `discarded`. The match must belong to an agent |
+| `shortlist` | Sets status to `shortlisted` | Status is `qualified` or `awaiting_approval` |
+| `unshortlist` | Sets status back to `awaiting_approval` | Status is `shortlisted` |
+| `approve` | Sets `review_decision` to `accepted` and starts the contact email search once. Status becomes `approved` with `contact_status` `pending` until the search runs. When a search already finished, status becomes `outreach_ready` or `contact_not_found` | Status is not `contacted`, `won`, or `discarded`. The match must belong to an agent |
 | `reject` | Sets `review_decision` to `rejected` and status to `rejected` | Status is not `contacted`, `won`, or `discarded` |
 | `mark_contacted` | Sets status to `contacted` | Status is `outreach_ready` or `contacted` |
 | `mark_won` | Sets status to `won` | Status is `outreach_ready`, `contacted`, or `won` |
 
-Sending the same action again succeeds and returns the match unchanged. Rejecting a match adds its domain or creator to the agent's [hard list](/api/endpoint/discovery/list-hard-list). Approving a match removes it from the hard list. A rejection applies to your team's match only.
+`shortlist` and `unshortlist` only change the workflow status. They do not set a review decision, start an email search, or use credits. You can approve or reject a shortlisted match directly.
 
-Approving is how the API starts the contact email search for a prospect, the same as in the dashboard. There is no separate endpoint to start an email search. [Get email searches](/api/endpoint/discovery/get-email-searches) shows how many are left this month.
+You can repeat `approve`, `reject`, `mark_contacted`, and `mark_won` while the match is in an allowed status. Repeating `approve` does not start a second search. Repeating `shortlist` or `unshortlist` returns a `400` error, because the match has already left the allowed status. Rejecting a match adds its domain or creator to the agent's [hard list](/api/endpoint/discovery/list-hard-list). Approving a match removes it from the hard list. A rejection applies to your team's match only.
+
+Only `approve` starts the contact email search for a prospect, the same as in the dashboard. There is no separate endpoint to start an email search. [Get email searches](/api/endpoint/discovery/get-email-searches) shows how many are left this month.
 
 ## Path Parameters
 
@@ -28,11 +32,11 @@ Approving is how the API starts the contact email search for a prospect, the sam
 Send `action` or `review_decision`. If you send both, they must describe the same decision. The body is strict. Unknown fields are rejected.
 
 <ParamField body="action" type="string">
-  `approve`, `reject`, `mark_contacted`, or `mark_won`.
+  `shortlist`, `unshortlist`, `approve`, `reject`, `mark_contacted`, or `mark_won`.
 </ParamField>
 
 <ParamField body="review_decision" type="string">
-  Older alternative to `action`. `accepted` approves and `rejected` rejects.
+  Older alternative to `action`. `accepted` approves and `rejected` rejects. Every other change needs `action`.
 </ParamField>
 
 ## Response
@@ -55,7 +59,7 @@ Send `action` or `review_decision`. If you send both, they must describe the sam
       ID of the matched prospect.
     </ResponseField>
     <ResponseField name="status" type="string">
-      Workflow status: `discovered`, `qualified`, `awaiting_approval`, `approved`, `contact_enriching`, `outreach_ready`, `contacted`, `won`, `rejected`, `discarded`, or `contact_not_found`.
+      Workflow status: `discovered`, `qualified`, `awaiting_approval`, `shortlisted`, `approved`, `contact_enriching`, `outreach_ready`, `contacted`, `won`, `rejected`, `discarded`, or `contact_not_found`.
     </ResponseField>
     <ResponseField name="review_decision" type="string | null">
       `accepted`, `rejected`, or `null` when the match has not been reviewed. `null` does not mean rejected.
@@ -68,6 +72,24 @@ Send `action` or `review_decision`. If you send both, they must describe the sam
     </ResponseField>
     <ResponseField name="fit_score" type="number | null">
       How well the prospect fits the agent brief.
+    </ResponseField>
+    <ResponseField name="why_it_fits" type="string | null">
+      Short explanation of why the prospect fits the agent brief. `null` when no explanation is stored.
+    </ResponseField>
+    <ResponseField name="source_page_url" type="string | null">
+      URL of the page behind the match. `null` when no page is stored.
+    </ResponseField>
+    <ResponseField name="prospect_name" type="string | null">
+      Name stored with the match, or the name from the prospect profile when the match has none. `null` when neither is known.
+    </ResponseField>
+    <ResponseField name="site_focus" type="string | null">
+      How closely the focus of the website relates to the agent brief: `core`, `adjacent`, or `off_topic`. `null` when unknown.
+    </ResponseField>
+    <ResponseField name="site_focus_quote" type="string | null">
+      Quote from the website that supports `site_focus`. `null` when unknown.
+    </ResponseField>
+    <ResponseField name="score_version" type="string | null">
+      Opaque version string of the match model used for this match. Values can change over time. Do not parse it or rely on specific values. `null` when no version is stored.
     </ResponseField>
     <ResponseField name="contact_status" type="string | null">
       Contact lookup state: `pending`, `enriching`, `ready`, `not_found`, or `null`. `pending` means no search result yet: the status is `approved` and the contact email search has not started, or the status is `outreach_ready`, `contacted`, or `won` without a search result. `enriching` means the status is `contact_enriching`. `ready` means an email address was found and the status is `outreach_ready`, `contacted`, or `won`. `not_found` means the status is `contact_not_found`, or a finished search found no email address. `null` covers every other status, for example before approval or after a rejection.
@@ -87,10 +109,30 @@ Send `action` or `review_decision`. If you send both, they must describe the sam
 ## Errors
 
 - **400** `VALIDATION_ERROR`: the body is invalid, has neither field, or `action` and `review_decision` disagree. The message is `Invalid request` and `details` contains `Provide action or review_decision` or `action and review_decision must describe the same decision`.
-- **400** `VALIDATION_ERROR`: the action is not allowed in the current status. Example messages: `Cannot approve a Discovery match in contacted status`, `Mark contacted is only allowed when contact enrichment is ready`, `Mark Won is only allowed from outreach-ready or contacted`, `Cannot approve a Discovery match that is not linked to an agent`.
+- **400** `VALIDATION_ERROR`: the action is not allowed in the current status. Example messages: `Cannot shortlist a Discovery match in approved status`, `Cannot unshortlist a Discovery match in qualified status`, `Cannot approve a Discovery match in contacted status`, `Mark contacted is only allowed when contact enrichment is ready`, `Mark Won is only allowed from outreach-ready or contacted`, `Cannot approve a Discovery match that is not linked to an agent`.
 - **404** `NOT_FOUND`: no delivered match with this ID exists. The message is `Discovery match not found`.
 - **403** `FORBIDDEN`: the match belongs to another team. The message is `Discovery match does not belong to your team`.
 - **403** `INSUFFICIENT_PERMISSIONS`: the API key does not have the `write:discovery` permission.
+
+```json Shortlist not allowed
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Cannot shortlist a Discovery match in approved status"
+  }
+}
+```
+
+```json Unshortlist not allowed
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Cannot unshortlist a Discovery match in qualified status"
+  }
+}
+```
 
 ```json Action not allowed
 {
@@ -103,6 +145,24 @@ Send `action` or `review_decision`. If you send both, they must describe the sam
 ```
 
 <RequestExample>
+```bash cURL Shortlist
+curl -X PATCH "https://api.affonso.io/v1/discovery/matches/cmn4mat0001xk92hf6d0abcd" \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "shortlist"
+  }'
+```
+
+```bash cURL Remove from shortlist
+curl -X PATCH "https://api.affonso.io/v1/discovery/matches/cmn4mat0001xk92hf6d0abcd" \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "unshortlist"
+  }'
+```
+
 ```bash cURL Approve
 curl -X PATCH "https://api.affonso.io/v1/discovery/matches/cmn4mat0001xk92hf6d0abcd" \
   -H "Authorization: Bearer sk_live_your_api_key" \
@@ -132,6 +192,32 @@ curl -X PATCH "https://api.affonso.io/v1/discovery/matches/cmn4mat0001xk92hf6d0a
 </RequestExample>
 
 <ResponseExample>
+```json Shortlisted
+{
+  "success": true,
+  "data": {
+    "id": "cmn4mat0001xk92hf6d0abcd",
+    "agent_id": "cmn4agt0001xk92hf6d0abcd",
+    "prospect_id": "cmn4pro0001xk92hf6d0abcd",
+    "status": "shortlisted",
+    "review_decision": null,
+    "review_decided_at": null,
+    "review_decided_by_user_id": null,
+    "fit_score": 12.5,
+    "why_it_fits": "Publishes hands-on reviews of email marketing tools for small shops.",
+    "source_page_url": "https://example.net/best-email-marketing-tools",
+    "prospect_name": "Example Net Reviews",
+    "site_focus": "core",
+    "site_focus_quote": "Independent reviews of email marketing software for small shops.",
+    "score_version": "discovery-match.v3",
+    "contact_status": null,
+    "delivery_state": "delivered",
+    "created_at": "2026-11-03T07:00:00.000Z",
+    "updated_at": "2026-11-03T09:00:00.000Z"
+  }
+}
+```
+
 ```json Approved
 {
   "success": true,
@@ -139,12 +225,18 @@ curl -X PATCH "https://api.affonso.io/v1/discovery/matches/cmn4mat0001xk92hf6d0a
     "id": "cmn4mat0001xk92hf6d0abcd",
     "agent_id": "cmn4agt0001xk92hf6d0abcd",
     "prospect_id": "cmn4pro0001xk92hf6d0abcd",
-    "status": "contact_enriching",
+    "status": "approved",
     "review_decision": "accepted",
     "review_decided_at": "2026-11-04T09:00:00.000Z",
     "review_decided_by_user_id": null,
     "fit_score": 12.5,
-    "contact_status": "enriching",
+    "why_it_fits": "Publishes hands-on reviews of email marketing tools for small shops.",
+    "source_page_url": "https://example.net/best-email-marketing-tools",
+    "prospect_name": "Example Net Reviews",
+    "site_focus": "core",
+    "site_focus_quote": "Independent reviews of email marketing software for small shops.",
+    "score_version": "discovery-match.v3",
+    "contact_status": "pending",
     "delivery_state": "delivered",
     "created_at": "2026-11-03T07:00:00.000Z",
     "updated_at": "2026-11-04T09:00:00.000Z"
@@ -164,6 +256,12 @@ curl -X PATCH "https://api.affonso.io/v1/discovery/matches/cmn4mat0001xk92hf6d0a
     "review_decided_at": "2026-11-04T09:00:00.000Z",
     "review_decided_by_user_id": null,
     "fit_score": 12.5,
+    "why_it_fits": "Publishes hands-on reviews of email marketing tools for small shops.",
+    "source_page_url": "https://example.net/best-email-marketing-tools",
+    "prospect_name": "Example Net Reviews",
+    "site_focus": "core",
+    "site_focus_quote": "Independent reviews of email marketing software for small shops.",
+    "score_version": "discovery-match.v3",
     "contact_status": null,
     "delivery_state": "delivered",
     "created_at": "2026-11-03T07:00:00.000Z",
