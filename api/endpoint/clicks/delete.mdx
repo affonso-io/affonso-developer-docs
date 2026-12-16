@@ -1,0 +1,65 @@
+---
+title: "Delete Click"
+api: "DELETE https://api.affonso.io/v1/clicks/{id}"
+description: "Permanently delete an unconverted click by ID."
+---
+
+This endpoint deletes one unconverted click in your team. Use an API key with the `delete:referrals` permission.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The click ID returned as `data.id` by [Track Click](/api/endpoint/clicks/create).
+</ParamField>
+
+## Response
+
+HTTP `200` confirms that the click was deleted.
+
+<ResponseField name="success" type="boolean">
+  Always `true` when the deletion succeeds.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="Deletion result">
+    <ResponseField name="id" type="string">
+      The ID of the deleted click.
+    </ResponseField>
+    <ResponseField name="deleted" type="boolean">
+      Always `true` when the deletion succeeds.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE "https://api.affonso.io/v1/clicks/clk_xyz789" \
+  -H "Authorization: Bearer $AFFONSO_API_KEY"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": {
+    "id": "clk_xyz789",
+    "deleted": true
+  }
+}
+```
+</ResponseExample>
+
+## Errors
+
+| Status | Code | When it occurs |
+| --- | --- | --- |
+| `401` | See [Authentication](/api/authentication#error-responses) | The API key is missing or invalid. |
+| `403` | `INSUFFICIENT_PERMISSIONS` | The API key lacks permission to delete clicks. |
+| `404` | `NOT_FOUND` | The click is missing, belongs to another team, or has become a lead or conversion. A repeat deletion also returns `404`. |
+| `409` | `CONFLICT` | The click has linked conversion, payment, or Marketplace records. |
+| `429` | `RATE_LIMIT_EXCEEDED` | The request exceeded your team's rate limit. |
+
+<Note>
+  Server-to-server event logs can still contain data associated with the deleted click.
+</Note>

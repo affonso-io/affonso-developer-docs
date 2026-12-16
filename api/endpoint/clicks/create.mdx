@@ -134,4 +134,4 @@ curl -X POST "https://api.affonso.io/v1/clicks" \
 ```
 </ResponseExample>
 
-**Note:** If this click is the first stable identifier you have, keep the returned `id` and send it as `referral_id` in your first backend conversion or event request. Once the referral is linked to your own `customer_id` or `external_user_id`, later events can use those identifiers instead.
+**Note:** If this click is the first stable identifier you have, keep the returned `id` and send it as `referral_id` in your first backend conversion or event request. Once the referral is linked to your own `customer_id` or `external_user_id`, later events can use those identifiers instead. You can also use the returned `id` to [delete the unconverted click](/api/endpoint/clicks/delete).
