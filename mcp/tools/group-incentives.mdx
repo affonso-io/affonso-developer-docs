@@ -1,0 +1,285 @@
+---
+title: 'Group Incentive Tools'
+description: 'MCP tools for managing commission rates, durations, temporary rates, and product filters for affiliate groups'
+---
+
+## Overview
+
+The group incentive tools list, read, create, update, and delete the incentives assigned to an affiliate group. They mirror the REST [Group Incentives](/api/endpoint/program/list-group-incentives) endpoints under `/v1/program/groups/{groupId}/incentives` and use the same program scopes. All tools support `response_format` (`markdown` or `json`). List tools use `limit` and `offset`, not `page`.
+
+<Info>
+There is no separate `*:incentives` scope. Use `read:program`, `write:program`, and `delete:program`.
+</Info>
+
+## Available Tools
+
+| Tool | Description | Permission |
+|------|-------------|------------|
+| `affonso_list_group_incentives` | List a group's commission rates, durations, temporary rates, and product filters | `read:program` |
+| `affonso_get_group_incentive` | Read one group incentive by its assignment ID | `read:program` |
+| `affonso_create_group_incentive` | Set up a commission or reward for a group | `write:program` |
+| `affonso_update_group_incentive` | Change the rate, duration, approval settings, or product filters of a group incentive | `write:program` |
+| `affonso_delete_group_incentive` | Remove an incentive assignment from a group | `delete:program` |
+
+Item tools take the assignment `id` returned by the list and create tools. It is not the `incentive_id`. Every tool needs the `group_id` of the affiliate group, which you can get from [List Groups](/api/endpoint/program/list-groups).
+
+Create and update tools take the incentive fields inside an `incentive` object. Fields outside the schema are rejected. Create, update, and delete calls are recorded in the settings audit log, together with the old and new values and the `mcp` channel.
+
+---
+
+## affonso_list_group_incentives
+
+List the incentives assigned to a group, newest first. Same data as `GET /v1/program/groups/{groupId}/incentives`.
+
+### Parameters
+
+<ParamField body="group_id" type="string" required>
+  The affiliate group ID
+</ParamField>
+
+<ParamField body="limit" type="number" default="20">
+  Number of results to return (max 100)
+</ParamField>
+
+<ParamField body="offset" type="number" default="0">
+  Number of results to skip
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`
+</ParamField>
+
+### Example Prompts
+
+```
+List the incentives for my Premium Partners group
+What commission rates does group a1b2c3d4-e5f6-7890-abcd-ef1234567890 have?
+```
+
+### Response
+
+<CodeGroup>
+```markdown Markdown Format
+- Selected product commission (f1e2d3c4-b5a6-7890-abcd-ef1234567890): 20% · specific_products
+```
+
+```json JSON Format
+{
+  "data": [
+    {
+      "id": "f1e2d3c4-b5a6-7890-abcd-ef1234567890",
+      "group_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "incentive_id": "0a1b2c3d-4e5f-6789-abcd-ef0123456789",
+      "name": "Selected product commission",
+      "amount": 20,
+      "incentive_type": "commission",
+      "is_percentage": true,
+      "incentive_length": "customer_lifetime",
+      "length_value": null,
+      "approval_type": "immediate",
+      "hold_period_days": null,
+      "variable_commission": false,
+      "variable_config": null,
+      "max_commission_per_referral": null,
+      "apply_to": "specific_products",
+      "product_ids": ["prod_123"],
+      "created_at": "2026-12-23T13:00:00.000Z"
+    }
+  ],
+  "pagination": {
+    "total": 1,
+    "count": 1,
+    "offset": 0,
+    "limit": 20,
+    "has_more": false
+  }
+}
+```
+</CodeGroup>
+
+The fields of each item are described in the REST [Get Group Incentive](/api/endpoint/program/get-group-incentive) response.
+
+---
+
+## affonso_get_group_incentive
+
+Read one group incentive. Same data as `GET /v1/program/groups/{groupId}/incentives/{id}`.
+
+### Parameters
+
+<ParamField body="group_id" type="string" required>
+  The affiliate group ID
+</ParamField>
+
+<ParamField body="id" type="string" required>
+  Group incentive assignment ID returned by list or create
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`
+</ParamField>
+
+### Example Prompts
+
+```
+Show group incentive f1e2d3c4-b5a6-7890-abcd-ef1234567890 for group a1b2c3d4-e5f6-7890-abcd-ef1234567890
+```
+
+### Response
+
+Returns the group incentive as JSON text, or as `{ "data": { ... } }` with `response_format: "json"`.
+
+---
+
+## affonso_create_group_incentive
+
+Set up a commission or reward for a group. Same as `POST /v1/program/groups/{groupId}/incentives`. Use `SPECIFIC_PRODUCTS` with product IDs to target products, and enable `variable_commission` with `variable_config` to set a temporary rate.
+
+### Parameters
+
+<ParamField body="group_id" type="string" required>
+  The affiliate group ID
+</ParamField>
+
+<ParamField body="incentive" type="object" required>
+  The incentive fields. `name`, `amount`, and `apply_to` are required. All other fields, their defaults, and the [validation rules](/api/endpoint/program/create-group-incentive#validation-rules) are the same as the REST [Create Group Incentive](/api/endpoint/program/create-group-incentive#body-parameters) body.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`
+</ParamField>
+
+### Example Prompts
+
+```
+Give group a1b2c3d4-e5f6-7890-abcd-ef1234567890 a recurring 20% commission on product prod_123
+Create an incentive for my Premium Partners group: 20% for life, but 40% for the first 3 payments
+```
+
+### Example Input
+
+```json
+{
+  "group_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "incentive": {
+    "name": "Selected product commission",
+    "amount": 20,
+    "apply_to": "SPECIFIC_PRODUCTS",
+    "product_ids": ["prod_123"]
+  }
+}
+```
+
+### Response
+
+Returns the created group incentive. Same structure as `affonso_get_group_incentive`.
+
+---
+
+## affonso_update_group_incentive
+
+Change the commission rate, duration, approval settings, or product filters of a group incentive. Same as `PATCH /v1/program/groups/{groupId}/incentives/{id}`.
+
+### Parameters
+
+<ParamField body="group_id" type="string" required>
+  The affiliate group ID
+</ParamField>
+
+<ParamField body="id" type="string" required>
+  Group incentive assignment ID returned by list or create
+</ParamField>
+
+<ParamField body="incentive" type="object" required>
+  The fields to change. Include at least one. Fields have the same meaning as in create.
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`
+</ParamField>
+
+<Note>
+The update changes only the assignment you selected, even when its underlying rule is shared with other groups or affiliate overrides. In that case a new rule is created for the assignment, and the returned `incentive_id` is different. Changes are applied on top of the current values and validated with the same rules as create. If the update fails validation on an incentive created before these rules existed, include corrections for the invalid fields in the same call. See [Update Group Incentive](/api/endpoint/program/update-group-incentive#shared-rules).
+</Note>
+
+### Example Prompts
+
+```
+Raise the commission of group incentive f1e2d3c4-b5a6-7890-abcd-ef1234567890 to 25%
+Limit the incentive f1e2d3c4-b5a6-7890-abcd-ef1234567890 in group a1b2c3d4-e5f6-7890-abcd-ef1234567890 to 12 months
+```
+
+### Example Input
+
+```json
+{
+  "group_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "id": "f1e2d3c4-b5a6-7890-abcd-ef1234567890",
+  "incentive": {
+    "amount": 25,
+    "incentive_length": "TIME_SPAN",
+    "length_value": 12
+  }
+}
+```
+
+### Response
+
+Returns the updated group incentive. Same structure as `affonso_get_group_incentive`.
+
+---
+
+## affonso_delete_group_incentive
+
+<Warning>
+This removes the incentive assignment from the group. The underlying incentive stays available in the dashboard's incentive catalog. Same behavior as `DELETE /v1/program/groups/{groupId}/incentives/{id}`.
+</Warning>
+
+### Parameters
+
+<ParamField body="group_id" type="string" required>
+  The affiliate group ID
+</ParamField>
+
+<ParamField body="id" type="string" required>
+  Group incentive assignment ID returned by list or create
+</ParamField>
+
+<ParamField body="response_format" type="string" default="markdown">
+  Response format: `markdown` or `json`
+</ParamField>
+
+### Example Prompts
+
+```
+Remove incentive f1e2d3c4-b5a6-7890-abcd-ef1234567890 from group a1b2c3d4-e5f6-7890-abcd-ef1234567890
+```
+
+### Response
+
+<CodeGroup>
+```markdown Markdown Format
+Group incentive deleted.
+```
+
+```json JSON Format
+{
+  "success": true
+}
+```
+</CodeGroup>
+
+---
+
+## Error Handling
+
+| Error | Cause | Solution |
+|-------|-------|----------|
+| `Group not found` | The group does not exist in your team | Check `group_id` with [List Groups](/api/endpoint/program/list-groups) |
+| `Group incentive not found` | The assignment ID does not exist in this group | Use the `id` returned by list or create, not `incentive_id` |
+| `One or more products not found` | A product ID in `product_ids` does not belong to your team | Check the product IDs |
+| `An incentive already applies to this audience` | The group already has an incentive for this `apply_to`, or for one of the selected products | Update the existing incentive, or choose a different audience |
+| `A selected product is already used by an affiliate override` | An affiliate in this group has an override for a selected product | Choose different products |
+| `Group incentives changed concurrently. Retry the request` | Another write changed the group's incentives at the same time | Retry the call |
+| Validation message, such as `product_ids is required for SPECIFIC_PRODUCTS` or `length_value is required for TIME_SPAN and BY_COUNT` | The fields break a [validation rule](/api/endpoint/program/create-group-incentive#validation-rules) | Correct the fields named in the message |
+| `PERMISSION_DENIED` | Missing required program scope | Use `read:program`, `write:program`, or `delete:program` |

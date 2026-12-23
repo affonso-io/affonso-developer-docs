@@ -1,0 +1,184 @@
+---
+title: "Create Group Incentive"
+api: "POST https://api.affonso.io/v1/program/groups/{groupId}/incentives"
+description: "Set a commission rate, duration, temporary rate, or product filter for an affiliate group"
+---
+
+Create an incentive for an affiliate group. Each request creates a new incentive and assigns it to the group. Requires the `write:program` permission.
+
+Use this endpoint to configure the earned commission rates for a group, including the default group. The commission fields in [Update Payment Terms](/api/endpoint/program/update-payment-terms) only provide a display fallback for the Embed.
+
+The change is recorded in the settings audit log.
+
+## Path Parameters
+
+<ParamField path="groupId" type="string" required>
+  The unique identifier of the affiliate group. Get it from [List Groups](/api/endpoint/program/list-groups).
+</ParamField>
+
+## Body Parameters
+
+<ParamField body="name" type="string" required>
+  Incentive name. Leading and trailing whitespace is trimmed. Cannot be empty.
+</ParamField>
+
+<ParamField body="amount" type="number" required>
+  Commission amount or reward value. Between `0` and `99999999.99`, in steps of `0.01`. A percentage when `is_percentage` is `true`. `0` is only allowed for fixed-amount commissions.
+</ParamField>
+
+<ParamField body="apply_to" type="string" required>
+  What the incentive applies to. Valid values: `ALL_PLANS`, `MONTHLY_PLANS`, `YEARLY_PLANS`, `ONE_TIME_PRODUCTS`, `SPECIFIC_PRODUCTS`, `LEADS`, `TRIALS`.
+</ParamField>
+
+<ParamField body="product_ids" type="array" default="[]">
+  Product IDs to apply the incentive to. Required, and must be unique, when `apply_to` is `SPECIFIC_PRODUCTS`. Not allowed with any other `apply_to` value. Every product must belong to your team.
+</ParamField>
+
+<ParamField body="incentive_type" type="string" default="COMMISSION">
+  Valid values: `COMMISSION`, `FREE_MONTHS`, `POINTS`, `CREDITS`.
+</ParamField>
+
+<ParamField body="is_percentage" type="boolean">
+  Whether `amount` is a percentage. Defaults to `true` for a `COMMISSION` that does not apply to `LEADS` or `TRIALS`, and to `false` otherwise.
+</ParamField>
+
+<ParamField body="incentive_length" type="string" default="CUSTOMER_LIFETIME">
+  How long the incentive pays out. Valid values: `CUSTOMER_LIFETIME`, `TIME_SPAN` (months), `BY_COUNT` (payments).
+</ParamField>
+
+<ParamField body="length_value" type="integer | null" default="null">
+  Number of months for `TIME_SPAN` or payments for `BY_COUNT`. Required for those two values. Must be a positive integer. Ignored for `CUSTOMER_LIFETIME`.
+</ParamField>
+
+<ParamField body="approval_type" type="string" default="IMMEDIATE">
+  Valid values: `IMMEDIATE`, `HOLD_PERIOD`, `MANUAL`.
+</ParamField>
+
+<ParamField body="hold_period_days" type="integer | null" default="null">
+  Days to hold the reward. Required, as a positive integer, when `approval_type` is `HOLD_PERIOD`. Ignored otherwise.
+</ParamField>
+
+<ParamField body="variable_commission" type="boolean" default="false">
+  Set to `true` to start with a temporary rate. Requires `variable_config`.
+</ParamField>
+
+<ParamField body="variable_config" type="object | null" default="null">
+  The temporary rate. Required when `variable_commission` is `true`, and not allowed when it is `false`.
+
+<Expandable title="Temporary Rate Properties">
+<ParamField body="type" type="string" required>
+  `TIME_SPAN` for months or `BY_COUNT` for payments.
+</ParamField>
+
+<ParamField body="temporary_amount" type="number" required>
+  The temporary rate. Greater than `0`, in steps of `0.01`.
+</ParamField>
+
+<ParamField body="duration" type="integer" required>
+  How many months or payments the temporary rate applies. Positive integer.
+</ParamField>
+</Expandable>
+</ParamField>
+
+<ParamField body="max_commission_per_referral" type="number | null" default="null">
+  Cap on the commission per referral. Greater than `0`. Only for `COMMISSION` incentives.
+</ParamField>
+
+<Note>
+  Enum values are accepted in upper or lower case. Responses return them in lower case.
+</Note>
+
+## Validation Rules
+
+Requests that break one of these rules return `400`.
+
+- `amount` of `0` is only allowed for fixed-amount commissions.
+- Only `COMMISSION` incentives can use percentages, a temporary rate, or `max_commission_per_referral`.
+- Incentives that apply to `LEADS` or `TRIALS` require a fixed amount without a temporary rate.
+- `SPECIFIC_PRODUCTS` requires at least one product ID, and other `apply_to` values cannot have any.
+
+A group can have one incentive for each `apply_to` value, and a second one for the same value returns `409`. `SPECIFIC_PRODUCTS` can have several incentives, but each product can be covered only once. `409` is also returned when a selected product is already used by an affiliate override in the group. Product IDs that do not belong to your team return `404`.
+
+## Response
+
+Returns the created group incentive (HTTP 201). Same structure as the [Get Group Incentive](/api/endpoint/program/get-group-incentive) response.
+
+<RequestExample>
+```bash Selected products
+curl -X POST "https://api.affonso.io/v1/program/groups/a1b2c3d4-e5f6-7890-abcd-ef1234567890/incentives" \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Selected product commission",
+    "amount": 20,
+    "apply_to": "SPECIFIC_PRODUCTS",
+    "product_ids": ["prod_123"]
+  }'
+```
+
+```bash Temporary rate for 3 payments
+curl -X POST "https://api.affonso.io/v1/program/groups/a1b2c3d4-e5f6-7890-abcd-ef1234567890/incentives" \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Launch rate",
+    "amount": 20,
+    "apply_to": "ALL_PLANS",
+    "incentive_length": "TIME_SPAN",
+    "length_value": 12,
+    "variable_commission": true,
+    "variable_config": {
+      "type": "BY_COUNT",
+      "temporary_amount": 40,
+      "duration": 3
+    }
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response (201)
+{
+  "success": true,
+  "data": {
+    "id": "f1e2d3c4-b5a6-7890-abcd-ef1234567890",
+    "group_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "incentive_id": "0a1b2c3d-4e5f-6789-abcd-ef0123456789",
+    "name": "Selected product commission",
+    "amount": 20,
+    "incentive_type": "commission",
+    "is_percentage": true,
+    "incentive_length": "customer_lifetime",
+    "length_value": null,
+    "approval_type": "immediate",
+    "hold_period_days": null,
+    "variable_commission": false,
+    "variable_config": null,
+    "max_commission_per_referral": null,
+    "apply_to": "specific_products",
+    "product_ids": ["prod_123"],
+    "created_at": "2026-12-23T13:00:00.000Z"
+  }
+}
+```
+
+```json Validation Error (400)
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "product_ids is required for SPECIFIC_PRODUCTS"
+  }
+}
+```
+
+```json Conflict (409)
+{
+  "success": false,
+  "error": {
+    "code": "CONFLICT",
+    "message": "An incentive already applies to this audience"
+  }
+}
+```
+</ResponseExample>
