@@ -1,0 +1,15 @@
+---
+title: 'Invoice email settings'
+description: 'Read and update your team’s invoice email settings with MCP'
+---
+
+Connect with an API key that has the required billing scopes. The tools use the team that owns the key.
+
+| Tool | Required scope | Arguments |
+|------|----------------|-----------|
+| `get_invoice_email_settings` | `billing:read` | Empty object |
+| `update_invoice_email_settings` | `billing:write` | `enabled` (boolean) and `recipients` (array of up to five email addresses) |
+
+Both tools return `{ "enabled": true, "recipients": ["finance@example.com"] }` in `structuredContent` when those are the saved values. The update replaces both settings. Affonso trims whitespace, lowercases addresses and removes duplicates. Use an empty array to clear the list. Changes apply to future paid invoices.
+
+See the REST reference for [reading](/api/endpoint/billing/get-invoice-emails) and [updating](/api/endpoint/billing/update-invoice-emails) the same settings.
