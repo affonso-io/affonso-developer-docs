@@ -85,6 +85,14 @@ Retrieve a single program that is listed in the marketplace by ID. Only programs
 <ResponseField name="has_multiple_tiers" type="boolean">
   Whether the program has multiple commission tiers
 </ResponseField>
+
+<ResponseField name="incentive_length" type="string">
+  How long the commission is paid per referred customer: `customer_lifetime` (for the customer's lifetime), `time_span` (for a number of months, given by `length_value`), or `by_count` (for a number of payments, given by `length_value`)
+</ResponseField>
+
+<ResponseField name="length_value" type="integer | null">
+  Duration value for `incentive_length`: `null` for `customer_lifetime`; the number of months for `time_span` (e.g. `12` = 12 months); the number of payments for `by_count` (e.g. `3` = first 3 payments)
+</ResponseField>
 </Expandable>
 </ResponseField>
 
@@ -252,7 +260,9 @@ curl -X GET "https://api.affonso.io/v1/marketplace/prg_abc123"
       "value": 30,
       "is_percentage": true,
       "apply_to": "ALL_PLANS",
-      "has_multiple_tiers": false
+      "has_multiple_tiers": false,
+      "incentive_length": "customer_lifetime",
+      "length_value": null
     },
     "terms": {
       "cookie_lifetime_days": 60,
