@@ -1,10 +1,12 @@
 ---
 title: "Update Payment Terms"
 api: "PATCH https://api.affonso.io/v1/program/payment-terms"
-description: "Update commission rates, payment frequency, cookie lifetime, and other payment settings"
+description: "Update payment, invoice, and payout settings"
 ---
 
-Update your program's payment terms. All fields are optional — only include the fields you want to change. If no payment terms exist yet, they will be created with sensible defaults for any fields not provided.
+Update your program's payment, invoice, and payout settings. The commission fields here also provide a display fallback for the Embed. To configure earned commission rates, including those for the default group, use [Group Incentives](/api/endpoint/program/list-group-incentives).
+
+All fields are optional — only include the fields you want to change. If no payment terms exist yet, they will be created with sensible defaults for any fields not provided.
 
 ## Body Parameters
 

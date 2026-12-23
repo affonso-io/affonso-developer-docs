@@ -291,6 +291,16 @@
                     ]
                   },
                   {
+                    "group": "Group Incentives",
+                    "pages": [
+                      "api/endpoint/program/list-group-incentives",
+                      "api/endpoint/program/get-group-incentive",
+                      "api/endpoint/program/create-group-incentive",
+                      "api/endpoint/program/update-group-incentive",
+                      "api/endpoint/program/delete-group-incentive"
+                    ]
+                  },
+                  {
                     "group": "Promotion URLs",
                     "pages": [
                       "api/endpoint/program/list-promotion-urls",
@@ -393,6 +403,7 @@
               "mcp/tools/discovery",
               "mcp/tools/email-notifications",
               "mcp/tools/program",
+              "mcp/tools/group-incentives",
               "mcp/tools/campaigns"
             ]
           }

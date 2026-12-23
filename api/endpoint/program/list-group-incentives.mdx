@@ -1,0 +1,81 @@
+---
+title: "List Group Incentives"
+api: "GET https://api.affonso.io/v1/program/groups/{groupId}/incentives"
+description: "List the incentives assigned to an affiliate group"
+---
+
+List the incentive assignments for an affiliate group: commission rates, durations, temporary rates, and product filters. Results are sorted by creation time, newest first. Requires the `read:program` permission.
+
+## Path Parameters
+
+<ParamField path="groupId" type="string" required>
+  The unique identifier of the affiliate group. Get it from [List Groups](/api/endpoint/program/list-groups).
+</ParamField>
+
+## Query Parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page number for pagination.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="50">
+  Number of results per page. Maximum 200.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Always `true` for successful responses
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Array of group incentive objects. Each item has the same structure as the object returned by [Get Group Incentive](/api/endpoint/program/get-group-incentive).
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination metadata with `page`, `limit`, `total`, `total_pages`, `has_next_page`, and `has_prev_page`.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X GET "https://api.affonso.io/v1/program/groups/a1b2c3d4-e5f6-7890-abcd-ef1234567890/incentives?limit=10" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": [
+    {
+      "id": "f1e2d3c4-b5a6-7890-abcd-ef1234567890",
+      "group_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "incentive_id": "0a1b2c3d-4e5f-6789-abcd-ef0123456789",
+      "name": "Selected product commission",
+      "amount": 20,
+      "incentive_type": "commission",
+      "is_percentage": true,
+      "incentive_length": "customer_lifetime",
+      "length_value": null,
+      "approval_type": "immediate",
+      "hold_period_days": null,
+      "variable_commission": false,
+      "variable_config": null,
+      "max_commission_per_referral": null,
+      "apply_to": "specific_products",
+      "product_ids": ["prod_123"],
+      "created_at": "2026-12-23T13:00:00.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 1,
+    "total_pages": 1,
+    "has_next_page": false,
+    "has_prev_page": false
+  }
+}
+```
+</ResponseExample>

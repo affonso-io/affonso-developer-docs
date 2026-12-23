@@ -1,0 +1,45 @@
+---
+title: "Delete Group Incentive"
+api: "DELETE https://api.affonso.io/v1/program/groups/{groupId}/incentives/{id}"
+description: "Remove an incentive assignment from an affiliate group"
+---
+
+Remove one incentive assignment from an affiliate group. Requires the `delete:program` permission.
+
+Only the assignment is removed. The underlying incentive stays available in the dashboard's incentive catalog. The deletion is recorded in the settings audit log.
+
+## Path Parameters
+
+<ParamField path="groupId" type="string" required>
+  The unique identifier of the affiliate group.
+</ParamField>
+
+<ParamField path="id" type="string" required>
+  The group incentive assignment ID, returned as `id` by [List Group Incentives](/api/endpoint/program/list-group-incentives) or [Create Group Incentive](/api/endpoint/program/create-group-incentive).
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Always `true` for successful deletion
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE "https://api.affonso.io/v1/program/groups/a1b2c3d4-e5f6-7890-abcd-ef1234567890/incentives/f1e2d3c4-b5a6-7890-abcd-ef1234567890" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "message": "Group incentive deleted successfully"
+}
+```
+</ResponseExample>

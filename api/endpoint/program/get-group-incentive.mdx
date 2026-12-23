@@ -1,0 +1,155 @@
+---
+title: "Get Group Incentive"
+api: "GET https://api.affonso.io/v1/program/groups/{groupId}/incentives/{id}"
+description: "Get one incentive assigned to an affiliate group"
+---
+
+Get one incentive assignment for an affiliate group, including its commission rate, duration, approval settings, temporary rate, and product filter. Requires the `read:program` permission.
+
+## Path Parameters
+
+<ParamField path="groupId" type="string" required>
+  The unique identifier of the affiliate group. Get it from [List Groups](/api/endpoint/program/list-groups).
+</ParamField>
+
+<ParamField path="id" type="string" required>
+  The group incentive assignment ID, returned as `id` by [List Group Incentives](/api/endpoint/program/list-group-incentives) and [Create Group Incentive](/api/endpoint/program/create-group-incentive). This is not the `incentive_id`.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Always `true` for successful responses
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The group incentive.
+
+<Expandable title="Group Incentive Properties">
+<ResponseField name="id" type="string">
+  Assignment ID. Use it in the `id` path parameter of the get, update, and delete endpoints.
+</ResponseField>
+
+<ResponseField name="group_id" type="string">
+  The affiliate group this incentive is assigned to
+</ResponseField>
+
+<ResponseField name="incentive_id" type="string">
+  ID of the underlying incentive rule. Can change after an update when the rule is shared. See [Update Group Incentive](/api/endpoint/program/update-group-incentive#shared-rules).
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Incentive name
+</ResponseField>
+
+<ResponseField name="amount" type="number">
+  Commission amount or reward value. A percentage when `is_percentage` is `true`.
+</ResponseField>
+
+<ResponseField name="incentive_type" type="string">
+  One of `commission`, `free_months`, `points`, `credits`
+</ResponseField>
+
+<ResponseField name="is_percentage" type="boolean">
+  Whether `amount` is a percentage
+</ResponseField>
+
+<ResponseField name="incentive_length" type="string">
+  One of `customer_lifetime`, `time_span`, `by_count`
+</ResponseField>
+
+<ResponseField name="length_value" type="integer | null">
+  Months for `time_span` or number of payments for `by_count`. `null` for `customer_lifetime`.
+</ResponseField>
+
+<ResponseField name="approval_type" type="string">
+  One of `immediate`, `hold_period`, `manual`
+</ResponseField>
+
+<ResponseField name="hold_period_days" type="integer | null">
+  Days to hold the reward when `approval_type` is `hold_period`, otherwise `null`
+</ResponseField>
+
+<ResponseField name="variable_commission" type="boolean">
+  Whether a temporary rate is enabled
+</ResponseField>
+
+<ResponseField name="variable_config" type="object | null">
+  The temporary rate, or `null` when none is set.
+
+<Expandable title="Temporary Rate Properties">
+<ResponseField name="type" type="string">
+  `TIME_SPAN` (months) or `BY_COUNT` (payments)
+</ResponseField>
+
+<ResponseField name="temporary_amount" type="number">
+  The temporary rate
+</ResponseField>
+
+<ResponseField name="duration" type="integer">
+  How many months or payments the temporary rate applies
+</ResponseField>
+</Expandable>
+</ResponseField>
+
+<ResponseField name="max_commission_per_referral" type="number | null">
+  Cap on the commission per referral, or `null` for no cap
+</ResponseField>
+
+<ResponseField name="apply_to" type="string">
+  What the incentive applies to. One of `all_plans`, `monthly_plans`, `yearly_plans`, `one_time_products`, `specific_products`, `leads`, `trials`.
+</ResponseField>
+
+<ResponseField name="product_ids" type="array">
+  Product IDs for `specific_products`. Empty for every other `apply_to` value.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp
+</ResponseField>
+</Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X GET "https://api.affonso.io/v1/program/groups/a1b2c3d4-e5f6-7890-abcd-ef1234567890/incentives/f1e2d3c4-b5a6-7890-abcd-ef1234567890" \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json Response
+{
+  "success": true,
+  "data": {
+    "id": "f1e2d3c4-b5a6-7890-abcd-ef1234567890",
+    "group_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "incentive_id": "0a1b2c3d-4e5f-6789-abcd-ef0123456789",
+    "name": "Selected product commission",
+    "amount": 20,
+    "incentive_type": "commission",
+    "is_percentage": true,
+    "incentive_length": "customer_lifetime",
+    "length_value": null,
+    "approval_type": "immediate",
+    "hold_period_days": null,
+    "variable_commission": false,
+    "variable_config": null,
+    "max_commission_per_referral": null,
+    "apply_to": "specific_products",
+    "product_ids": ["prod_123"],
+    "created_at": "2026-12-23T13:00:00.000Z"
+  }
+}
+```
+
+```json Not Found (404)
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Group incentive not found"
+  }
+}
+```
+</ResponseExample>
